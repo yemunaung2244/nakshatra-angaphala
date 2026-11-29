@@ -897,3 +897,70 @@ dialog.app-dialog::backdrop { background: #142e4577; }
 @media (max-width: 820px) {
   .anga-grid { grid-template-columns: 1fr; }
 }
+
+/* MinAstro Home Main UI Menu */
+.home-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 16px 28px;
+}
+.home-group-title {
+  grid-column: 1 / -1;
+  margin: 14px 0 2px;
+  padding: 7px 12px;
+  border-inline-start: 4px solid var(--sky-accent);
+  border-radius: 6px;
+  background: #e6f4fc;
+  color: var(--sky-accent);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.home-group-title:first-child {
+  margin-top: 0;
+}
+.home-choice {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  min-height: 108px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--night);
+  color: var(--sky-accent);
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  font-weight: 800;
+  text-align: center;
+  transition: transform .12s ease, background .15s ease, border-color .15s ease;
+}
+.home-choice:hover {
+  background: #ccecff;
+  border-color: #86bedc;
+  transform: translateY(-1px);
+}
+.home-choice small {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.home-choice-wide {
+  grid-column: 1 / -1;
+}
+.back-home-bar {
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+.page-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 670px) {
+  .home-menu {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .home-choice {
+    min-height: 86px;
+    padding: 12px 10px;
+  }
+}

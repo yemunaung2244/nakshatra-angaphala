@@ -21,14 +21,16 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
+const ALL_VIEWS = ['home', 'natal', 'quick', 'cycle27', 'tables', 'guide'];
 
 const state = {
-  view: 'natal',
+  view: 'home',
   transitFilter: 'all',
-  versionMode: 'both', // 'both' | 'main' | 'variant'
+  versionMode: 'both',
   quickMode: 'live',
   quickCustomInstant: null,
-  lastNatalInput: null,
+  c27Mode: 'live',
+  c27CustomInstant: null,
 };
 
 function esc(str) {
@@ -93,10 +95,10 @@ function fillInputsWithInstant(instant, ids) {
   document.getElementById(ids.day).value = String(p.day).padStart(2, '0');
   document.getElementById(ids.month).value = String(p.month).padStart(2, '0');
   document.getElementById(ids.year).value = String(p.year);
-  document.getElementById(ids.hour).value = String(h12).padStart(2, '0');
-  document.getElementById(ids.minute).value = String(p.minute).padStart(2, '0');
-  document.getElementById(ids.second).value = String(p.second).padStart(2, '0');
-  document.getElementById(ids.period).value = period;
+  if (ids.hour) document.getElementById(ids.hour).value = String(h12).padStart(2, '0');
+  if (ids.minute) document.getElementById(ids.minute).value = String(p.minute).padStart(2, '0');
+  if (ids.second) document.getElementById(ids.second).value = String(p.second).padStart(2, '0');
+  if (ids.period) document.getElementById(ids.period).value = period;
 }
 
 // --- Rendering Helpers ---
@@ -156,7 +158,7 @@ function renderPlanetAngaCard(item, options = {}) {
       </div>
       <p class="hint" style="margin-top:-4px;">${esc(item.rashiName)} · ${esc(formatDMS(item.degInRashi))}</p>
       <div class="anga-versions">
-        ${showMain ? renderVersionBox(isTransit ? 'မူရင်းမူ' : 'မူရင်းမူ', mainEntry) : ''}
+        ${showMain ? renderVersionBox('မူရင်းမူ', mainEntry) : ''}
         ${showVariant ? renderVersionBox('မူကွဲ', variantEntry) : ''}
       </div>
       ${yatraBlock}
@@ -165,7 +167,7 @@ function renderPlanetAngaCard(item, options = {}) {
   `;
 }
 
-function renderJanmaMoonCycleSection(cycles) {
+function renderJanmaMoonCycleSection(cycles, openUpcoming = false) {
   const { active, upcoming, janmaNakName, isOngoingNow, daysElapsed } = cycles;
   const statusPill = isOngoingNow
     ? '<span class="pill good">ယခု စန်းယှဉ်နေဆဲ</span>'
@@ -234,10 +236,8 @@ function renderJanmaMoonCycleSection(cycles) {
           `).join('')}
         </div>
 
-        <p class="hint">နက္ခတ်တစ်လုံးသည် (၂၇) ရက်လျှင် တစ်ကြိမ် စန်းယှဉ်ပါသည်။ မိမိ၏ ဇနမနက္ခတ် စန်းယှဉ်သည့် နေ့ရက်ကို ကြည့်၍ ရှေ့ (၂၇) ရက်စာ အတို ဟောပြောနိုင်ပါသည်။</p>
-
-        <details class="sub-details">
-          <summary>နောက်လာမည့် (၂၇) ရက်စာ စန်းယှဉ်ကာလ (၃) ကြိမ် ကြိုတင်ကြည့်ရန်</summary>
+        <details class="sub-details" ${openUpcoming ? 'open' : ''}>
+          <summary>နောက်လာမည့် (၂၇) ရက်စာ စန်းယှဉ်ကာလ (${toMM(upcoming.length)}) ကြိမ် ကြိုတင်ကြည့်ရန်</summary>
           <div class="table-scroll">
             <table class="data-table">
               <thead>
@@ -373,7 +373,6 @@ function runNatalCalculation(birthInstant, transitInstant, personName, isLiveTra
   const janmaIdx = natalSnap.moon.nakIndex;
   const natalItems = computeAngaPhalaForSnapshot(natalSnap, janmaIdx, false);
   const transitItems = computeAngaPhalaForSnapshot(transitSnap, janmaIdx, true);
-  const cycles = computeJanmaMoonCycles(janmaIdx, transitInstant, 3);
 
   const titlePrefix = personName ? `${personName} — ` : '';
   const overviewHtml = `
@@ -397,7 +396,6 @@ function runNatalCalculation(birthInstant, transitInstant, personName, isLiveTra
   const out = document.getElementById('natal-output');
   out.innerHTML =
     overviewHtml +
-    renderJanmaMoonCycleSection(cycles) +
     renderTransitAngaSection(transitItems, 'natal') +
     renderNatalAngaSection(natalItems, transitItems);
 
@@ -439,7 +437,6 @@ function runQuickCalculation() {
 
   const transitSnap = computeSnapshot(transitInstant);
   const transitItems = computeAngaPhalaForSnapshot(transitSnap, nakIdx, true);
-  const cycles = computeJanmaMoonCycles(nakIdx, transitInstant, 3);
 
   const overviewHtml = `
     <section class="overview-card is-goza">
@@ -459,12 +456,69 @@ function runQuickCalculation() {
   `;
 
   const out = document.getElementById('quick-output');
-  out.innerHTML =
-    overviewHtml +
-    renderJanmaMoonCycleSection(cycles) +
-    renderTransitAngaSection(transitItems, 'quick');
+  out.innerHTML = overviewHtml + renderTransitAngaSection(transitItems, 'quick');
 
   wireSectionFilters(out, runQuickCalculation);
+}
+
+// --- View 3: Dedicated 27-Day Short Forecast ---
+
+function runCycle27Calculation() {
+  const errEl = document.getElementById('c27-error');
+  errEl.textContent = '';
+  const nakIdx = Number(document.getElementById('c27-nak-select').value);
+  let refInstant = new Date();
+  let isLive = true;
+
+  if (state.c27Mode === 'custom') {
+    try {
+      const dateObj = parseDateParts(
+        document.getElementById('c27-day'),
+        document.getElementById('c27-month'),
+        document.getElementById('c27-year')
+      );
+      refInstant = mstToDate(dateObj.year, dateObj.month, dateObj.day, 12, 0, 0);
+      state.c27CustomInstant = refInstant;
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+
+  const cycles = computeJanmaMoonCycles(nakIdx, refInstant, 5);
+  const weekdayTableHtml = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">ဇယား</span> (၇) ရက်သားသမီး / နေ့နံအလိုက် (၂၇) ရက်စာ အတို ဟောနည်း</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ဇနမနက္ခတ် စန်းယှဉ်တဲ့နေ့</th>
+                <th>(၂၇) ရက်စာ အကျိုးပေး</th>
+                <th>အခြေအနေ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${JANMA_WEEKDAY_FORECAST.map(r => `
+                <tr ${r.weekday === cycles.active.entryWeekday ? 'aria-current="time"' : ''}>
+                  <td class="nowrap"><strong>${esc(r.dayName)}</strong></td>
+                  <td>${esc(r.effect)}</td>
+                  <td class="nowrap">${tonePillHtml(r.tone)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('cycle27-output').innerHTML =
+    renderJanmaMoonCycleSection(cycles, true) + weekdayTableHtml;
 }
 
 function wireSectionFilters(container, rerenderFn) {
@@ -482,9 +536,9 @@ function wireSectionFilters(container, rerenderFn) {
   });
 }
 
-// --- View 3: Reference Tables & Guide ---
+// --- View 4: Reference Tables ---
 
-function renderCatalog() {
+function renderTables() {
   const filterGroup = document.getElementById('catalog-group-filter').value;
   const query = document.getElementById('catalog-search').value.trim().toLowerCase();
 
@@ -495,7 +549,6 @@ function renderCatalog() {
   };
 
   let tablesHtml = '';
-
   const groupsToShow = filterGroup === 'all'
     ? ANGA_GROUP_ORDER
     : ANGA_GROUP_ORDER.filter(g => g === filterGroup);
@@ -611,8 +664,12 @@ function renderCatalog() {
 
   document.getElementById('catalog-tables').innerHTML =
     tablesHtml || '<p class="hint">ရှာဖွေမှုနှင့် ကိုက်ညီသော အချက်အလက် မတွေ့ပါ။</p>';
+}
 
-  const notesHtml = `
+// --- View 5: Practical Guide ---
+
+function renderGuide() {
+  document.getElementById('guide-notes').innerHTML = `
     <section class="system-block">
       <header class="system-block-header">
         <h3><span class="system-num">လမ်းညွှန်</span> ဆရာမင်းနိုင်၏ လက်တွေ့အသုံးပြုပုံ မှတ်ချက်များ</h3>
@@ -629,7 +686,6 @@ function renderCatalog() {
       </div>
     </section>
   `;
-  document.getElementById('catalog-notes').innerHTML = notesHtml;
 }
 
 // --- Saved Charts ---
@@ -697,19 +753,24 @@ function renderSavedList() {
 // --- Navigation & Clock ---
 
 function switchView(viewName) {
+  if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
-  ['natal', 'quick', 'catalog'].forEach(v => {
-    document.getElementById(`view-${v}`).hidden = v !== viewName;
-  });
-  document.querySelectorAll('.mode-tabs button').forEach(btn => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.view === viewName));
+  ALL_VIEWS.forEach(v => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.hidden = v !== viewName;
   });
   document.querySelectorAll('.page-tabs button').forEach(btn => {
     if (btn.dataset.view === viewName) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
+  if (window.location.hash !== `#${viewName}`) {
+    history.replaceState(null, '', `#${viewName}`);
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
   if (viewName === 'quick') runQuickCalculation();
-  if (viewName === 'catalog') renderCatalog();
+  if (viewName === 'cycle27') runCycle27Calculation();
+  if (viewName === 'tables') renderTables();
+  if (viewName === 'guide') renderGuide();
 }
 
 function startHeaderClock() {
@@ -726,30 +787,39 @@ function startHeaderClock() {
 function init() {
   startHeaderClock();
 
-  // Show back link when embedded inside MinAstro
-  if (/MinAstro|nakshatra-angaphala/i.test(window.location.pathname)) {
-    const backLink = document.getElementById('back-minastro-link');
-    if (backLink) backLink.hidden = false;
-  }
-
-  // Populate Quick Nakshatra select
-  const quickSelect = document.getElementById('quick-nak-select');
-  quickSelect.innerHTML = NAKSHATRAS.map((name, idx) =>
+  const nakOptions = NAKSHATRAS.map((name, idx) =>
     `<option value="${idx}">${toMM(idx + 1)}။ ${esc(name)}</option>`
   ).join('');
+
+  const quickSelect = document.getElementById('quick-nak-select');
+  const c27Select = document.getElementById('c27-nak-select');
+  quickSelect.innerHTML = nakOptions;
+  c27Select.innerHTML = nakOptions;
+
   const savedQuickNak = localStorage.getItem(QUICK_NAK_KEY);
   if (savedQuickNak != null && Number(savedQuickNak) >= 0 && Number(savedQuickNak) < 27) {
     quickSelect.value = savedQuickNak;
+    c27Select.value = savedQuickNak;
   }
 
   quickSelect.addEventListener('change', () => {
     localStorage.setItem(QUICK_NAK_KEY, quickSelect.value);
+    c27Select.value = quickSelect.value;
     runQuickCalculation();
   });
 
-  // View switching
-  document.querySelectorAll('[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  c27Select.addEventListener('change', () => {
+    localStorage.setItem(QUICK_NAK_KEY, c27Select.value);
+    quickSelect.value = c27Select.value;
+    runCycle27Calculation();
+  });
+
+  // All view navigation buttons & links
+  document.querySelectorAll('[data-view]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      switchView(el.dataset.view);
+    });
   });
 
   // Natal form submit
@@ -780,14 +850,12 @@ function init() {
         document.getElementById('nt-t-period')
       );
       const name = document.getElementById('natal-name').value.trim();
-      state.lastNatalInput = { birthInstant, transitInstant, name, isLive };
       runNatalCalculation(birthInstant, transitInstant, name, isLive);
     } catch (err) {
       errEl.textContent = err.message;
     }
   });
 
-  // Fill transit now button
   document.getElementById('natal-fill-now-btn').addEventListener('click', () => {
     fillInputsWithInstant(new Date(), {
       day: 'nt-t-day', month: 'nt-t-month', year: 'nt-t-year',
@@ -795,7 +863,6 @@ function init() {
     });
   });
 
-  // Save natal chart button
   document.getElementById('natal-save-btn').addEventListener('click', () => {
     const errEl = document.getElementById('natal-error');
     errEl.textContent = '';
@@ -837,7 +904,6 @@ function init() {
     }
   });
 
-  // Saved charts dialog
   document.getElementById('open-saved-btn').addEventListener('click', () => {
     renderSavedList();
     document.getElementById('saved-dialog').showModal();
@@ -857,12 +923,10 @@ function init() {
     }
     runQuickCalculation();
   });
-
   document.getElementById('quick-form').addEventListener('submit', e => {
     e.preventDefault();
     runQuickCalculation();
   });
-
   document.getElementById('quick-now-btn').addEventListener('click', () => {
     state.quickMode = 'live';
     quickModeSelect.value = 'live';
@@ -870,15 +934,37 @@ function init() {
     runQuickCalculation();
   });
 
-  // Catalog filters
-  document.getElementById('catalog-group-filter').addEventListener('change', renderCatalog);
-  document.getElementById('catalog-search').addEventListener('input', renderCatalog);
+  // Cycle 27 controls
+  const c27ModeSelect = document.getElementById('c27-mode-select');
+  const c27CustomFields = document.getElementById('c27-custom-fields');
+  c27ModeSelect.addEventListener('change', () => {
+    state.c27Mode = c27ModeSelect.value;
+    c27CustomFields.hidden = state.c27Mode !== 'custom';
+    if (state.c27Mode === 'custom') {
+      fillInputsWithInstant(state.c27CustomInstant || new Date(), {
+        day: 'c27-day', month: 'c27-month', year: 'c27-year',
+      });
+    }
+    runCycle27Calculation();
+  });
+  document.getElementById('cycle27-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runCycle27Calculation();
+  });
+  document.getElementById('c27-now-btn').addEventListener('click', () => {
+    state.c27Mode = 'live';
+    c27ModeSelect.value = 'live';
+    c27CustomFields.hidden = true;
+    runCycle27Calculation();
+  });
 
-  // Hash navigation support
+  // Tables filters
+  document.getElementById('catalog-group-filter').addEventListener('change', renderTables);
+  document.getElementById('catalog-search').addEventListener('input', renderTables);
+
+  // Initial route
   const hash = window.location.hash.replace('#', '');
-  if (['natal', 'quick', 'catalog'].includes(hash)) {
-    switchView(hash);
-  }
+  switchView(ALL_VIEWS.includes(hash) ? hash : 'home');
 }
 
 document.addEventListener('DOMContentLoaded', init);
