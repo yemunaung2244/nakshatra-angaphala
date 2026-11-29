@@ -28,10 +28,12 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'natal', 'quick', 'cycle27', 'moonplanets', 'tables', 'guide'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets'];
+const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
   view: 'home',
+  apTab: 'natal',
   transitFilter: 'all',
   versionMode: 'both',
   quickMode: 'live',
@@ -1001,7 +1003,8 @@ function renderSavedList() {
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
       } else {
-        switchView('natal');
+        switchView('angaphala');
+        switchApTab('natal');
         document.getElementById('natal-form').requestSubmit();
       }
     });
@@ -1018,6 +1021,24 @@ function renderSavedList() {
 
 // --- Navigation & Clock ---
 
+function switchApTab(tabName) {
+  if (!AP_TABS.includes(tabName)) tabName = 'natal';
+  state.apTab = tabName;
+  AP_TABS.forEach(t => {
+    const el = document.getElementById(`ap-panel-${t}`);
+    if (el) el.hidden = t !== tabName;
+  });
+  document.querySelectorAll('[data-ap-tab]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.apTab === tabName));
+  });
+  if (tabName === 'quick') runQuickCalculation();
+  if (tabName === 'cycle27') runCycle27Calculation();
+  if (tabName === 'ref') {
+    renderTables();
+    renderGuide();
+  }
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1033,10 +1054,7 @@ function switchView(viewName) {
     history.replaceState(null, '', `#${viewName}`);
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (viewName === 'quick') runQuickCalculation();
-  if (viewName === 'cycle27') runCycle27Calculation();
-  if (viewName === 'tables') renderTables();
-  if (viewName === 'guide') renderGuide();
+  if (viewName === 'angaphala') switchApTab(state.apTab);
   if (viewName === 'moonplanets') renderMoonPlanetsRef();
 }
 
@@ -1087,6 +1105,11 @@ function init() {
       e.preventDefault();
       switchView(el.dataset.view);
     });
+  });
+
+  // Anga Phala internal sub-tabs
+  document.querySelectorAll('[data-ap-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchApTab(btn.dataset.apTab));
   });
 
   // Natal Anga Phala form
