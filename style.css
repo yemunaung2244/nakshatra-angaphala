@@ -1,0 +1,899 @@
+:root {
+  color-scheme: light;
+  --ink: #142e45;
+  --muted: #455f74;
+  --night: #dff3ff;
+  --sky-accent: #15547b;
+  --sky-accent-2: #23729d;
+  --goza-accent: #854078;
+  --goza-bg: #fbf2fa;
+  --goza-line: #d9b5d3;
+  --paper: #f5fbff;
+  --surface: #fbfdff;
+  --tint: #e7f5fe;
+  --line: #c9e2f1;
+  font-family: "Noto Sans Myanmar", "Myanmar Sangam MN", "Myanmar Text", Padauk, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { touch-action: pan-x pan-y; }
+body {
+  margin: 0;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  color: var(--ink);
+}
+[hidden] { display: none !important; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.5; }
+:focus-visible { outline: 3px solid #247aac; outline-offset: 3px; }
+
+.shell {
+  width: min(1120px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+/* Header (MinAstro style) */
+.top {
+  border-bottom: 1px solid var(--line);
+  background: #f5fbfff5;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(12px);
+}
+.nav {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #15547b, #23729d);
+  color: #fff;
+  font-size: 1.15rem;
+  flex: none;
+}
+.brand-sub {
+  color: var(--muted);
+  font-size: .86em;
+  font-weight: 700;
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.live-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1f8a54;
+  box-shadow: 0 0 0 3px #1f8a5426;
+}
+.save-chart-link {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--night);
+  color: var(--sky-accent);
+  font-size: .86rem;
+  font-weight: 750;
+}
+.save-chart-link:hover { background: #ccecff; }
+
+/* Hero (MinAstro style) */
+.hero {
+  margin-block: 20px 18px;
+  padding: clamp(20px, 4vw, 38px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(14px, 3vw, 28px);
+  align-items: center;
+  color: var(--ink);
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 90% 12%, #f6fcff, transparent 58%), var(--night);
+}
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 9vw, 84px);
+  height: clamp(56px, 9vw, 84px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #15547b, #23729d);
+  color: #fff;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  box-shadow: 0 8px 20px #15547b2b;
+}
+.eyebrow {
+  font-size: .84rem;
+  font-weight: 750;
+  color: var(--sky-accent);
+}
+.hero h1 {
+  font-size: clamp(1.45rem, 3.6vw, 2.35rem);
+  margin-block: 2px 6px;
+}
+.hero p {
+  color: var(--muted);
+  max-width: 48rem;
+  font-size: .92rem;
+}
+
+/* Mode Tabs (MinAstro .suriya-reading-tabs) */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 16px;
+}
+.mode-tabs button {
+  padding: 11px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--sky-accent);
+  font-weight: 750;
+  font-size: .92rem;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.mode-tabs button:hover { background: var(--tint); }
+.mode-tabs button[aria-pressed="true"] {
+  background: var(--sky-accent);
+  border-color: var(--sky-accent);
+  color: #fff;
+}
+
+/* Panels & Forms (MinAstro style) */
+.panel {
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 26px);
+  min-width: 0;
+}
+.controls {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 18px;
+}
+.controls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.controls h2 { font-size: clamp(1.1rem, 2.2vw, 1.35rem); color: var(--ink); }
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: .86rem;
+  font-weight: 700;
+  min-width: 0;
+}
+input:not([type=radio]), select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid #aacbdf;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fff;
+  font-weight: 500;
+}
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { font-size: .85rem; font-weight: 750; margin-bottom: 4px; padding: 0 4px; color: var(--sky-accent); }
+
+.janma-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.2rem), 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fcff;
+}
+.janma-parts label {
+  display: grid;
+  gap: 3px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.janma-parts input, .janma-parts select {
+  min-height: 38px;
+  padding: 5px 8px;
+}
+.form-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.janma-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 1px solid var(--sky-accent);
+  border-radius: 14px;
+  background: linear-gradient(115deg, var(--sky-accent), var(--sky-accent-2));
+  color: #fff;
+  font-weight: 750;
+  box-shadow: 0 4px 10px #15547b2b;
+  flex: 1 1 200px;
+}
+.janma-submit:hover { background: var(--sky-accent); }
+.akha-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 6px 16px;
+  border: 1px solid #9fcce8;
+  border-radius: 12px;
+  background: #fff;
+  color: #124f77;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.akha-edit:hover { background: var(--tint); }
+.hint { color: var(--muted); font-size: .85rem; }
+.error-msg { color: #9d2451; font-weight: 700; font-size: .88rem; }
+
+/* Overview Banner (MinAstro .akha-overview) */
+.overview-card {
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(128deg, #eaf7ff, #d5efff);
+  margin-bottom: 16px;
+}
+.overview-card.is-goza {
+  background: linear-gradient(128deg, #faf2f9, #f1dff0);
+  border-color: var(--goza-line);
+}
+.overview-card.is-goza .eyebrow { color: var(--goza-accent); }
+.overview-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.overview-card h2 {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  margin-top: 2px;
+}
+.basis-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 12px;
+}
+.basis-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffffd9;
+  font-size: .85rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.basis-chip strong { color: var(--sky-accent); }
+.overview-card.is-goza .basis-chip { border-color: var(--goza-line); }
+.overview-card.is-goza .basis-chip strong { color: var(--goza-accent); }
+
+/* System Filter Bar */
+.system-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 6px;
+  margin-block: 14px 18px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.system-filter-bar button {
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .83rem;
+  font-weight: 700;
+}
+.system-filter-bar button[aria-pressed="true"] {
+  background: #ccecff;
+  border-color: #86bedc;
+  color: #124666;
+  font-weight: 800;
+}
+.pill.retro { background: #f4e2f3; color: #7a2c6e; }
+.pill.warn { background: #fde8ef; color: #8c1d40; }
+.ritual-stars-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ritual-star-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #f0f8ff;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--sky-accent);
+}
+.ritual-star-chip.is-moon {
+  background: var(--sky-accent);
+  border-color: var(--sky-accent);
+  color: #fff;
+}
+.ritual-star-chip.is-overlap {
+  background: #9d2451;
+  border-color: #9d2451;
+  color: #fff;
+}
+.alert-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e0a3b7;
+  background: #fff5f8;
+  color: #6b1535;
+  font-size: .88rem;
+}
+.alert-card strong { color: #8c1d40; }
+
+/* System Section Blocks (Clearly Separated 3 Systems) */
+.system-block {
+  margin-bottom: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 4px 16px #14567f0a;
+}
+.system-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--tint);
+  border-bottom: 1px solid var(--line);
+}
+.system-block-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.08rem;
+  color: var(--sky-accent);
+}
+.system-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 6px;
+  border-radius: 8px;
+  background: var(--sky-accent);
+  color: #fff;
+  font-size: .86rem;
+  font-weight: 800;
+}
+.system-block-body {
+  padding: 16px 18px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* Dual cards for Avastha (Rashi & Nakshatra) */
+.avastha-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Reading Card (.entry) */
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+.entry.tone-good { border-color: #9bc8ad; background: #f6fcf8; }
+.entry.tone-caution { border-color: #dfb29e; background: #fff9f6; }
+.entry-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.badge {
+  min-width: 34px;
+  text-align: center;
+  border-radius: 8px;
+  background: #dceffb;
+  color: #15547b;
+  font-weight: 800;
+  padding: 3px 8px;
+  font-size: .86rem;
+}
+.badge.goza { background: #f2dff0; color: var(--goza-accent); }
+.entry h4 { font-size: 1rem; margin-right: auto; color: var(--ink); }
+
+.pill {
+  padding: 2px 9px;
+  border-radius: 50px;
+  font-size: .75rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.pill.good { background: #dff1e5; color: #20573d; }
+.pill.caution { background: #f8e2d6; color: #82361c; }
+.pill.neutral { background: #e3eff8; color: #2a5372; }
+
+.slot-meta {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2f9fe;
+  border: 1px solid #d5e9f6;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.slot-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.slot-meta-label { color: var(--muted); font-weight: 700; }
+.slot-meta-val { color: var(--ink); font-weight: 750; }
+
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #d5eaf8;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #15547b, #2c88ba);
+  transition: width .3s ease;
+}
+
+.effect-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-inline-start: 3px solid var(--sky-accent);
+  background: #f7fcff;
+  font-size: .95rem;
+  font-weight: 650;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.entry.tone-good .effect-box { border-inline-start-color: #257a4f; background: #eef9f2; }
+.entry.tone-caution .effect-box { border-inline-start-color: #b44b28; background: #fdf1ec; }
+
+.next-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed #a8cde3;
+  background: #fafdff;
+  font-size: .84rem;
+  color: var(--muted);
+}
+.next-box strong { color: var(--ink); }
+.next-box-text {
+  margin-top: 4px;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+/* Expandable Timeline & Planet Tables (MinAstro .akha-time-divisions) */
+details.sub-details {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfdff;
+  padding: 10px 14px;
+}
+details.sub-details summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--sky-accent);
+  font-size: .9rem;
+}
+.table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+  background: #fff;
+}
+.data-table th, .data-table td {
+  padding: 7px 9px;
+  border: 1px solid #b8d7e9;
+  text-align: left;
+  vertical-align: top;
+}
+.data-table thead th {
+  background: var(--night);
+  color: var(--sky-accent);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.data-table tbody tr:nth-child(even) { background: #f6fbff; }
+.data-table tr[aria-current="time"] td,
+.data-table tr[aria-current="time"] th {
+  background: #c5eaff !important;
+  color: #0e334e;
+  font-weight: 750;
+}
+.data-table tr[aria-current="time"] td:first-child {
+  box-shadow: inset 4px 0 var(--sky-accent);
+}
+.nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.preline { white-space: pre-line; }
+
+/* Natal vs Transit Comparison Tabs/Blocks */
+.nt-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 14px;
+}
+.nt-switcher button {
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--sky-accent);
+  font-weight: 750;
+}
+.nt-switcher button[data-nt="natal"][aria-pressed="true"] {
+  background: var(--sky-accent);
+  border-color: var(--sky-accent);
+  color: #fff;
+}
+.nt-switcher button[data-nt="transit"][aria-pressed="true"] {
+  background: var(--goza-accent);
+  border-color: var(--goza-accent);
+  color: #fff;
+}
+
+.nt-compare-table th { width: 22%; background: #eef7fe; color: var(--sky-accent); }
+.nt-natal-col { background: #edf7ff !important; }
+.nt-goza-col { background: #fbf2fa !important; }
+
+/* Catalog Grid */
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+.catalog-controls label { flex: 1 1 180px; }
+.entries-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Guide / Author Notes */
+.notes-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.note-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfdff;
+}
+.note-card h4 {
+  color: var(--sky-accent);
+  font-size: .95rem;
+  margin-bottom: 4px;
+}
+.note-card p {
+  color: var(--ink);
+  font-size: .88rem;
+}
+
+/* Saved Charts Dialog */
+dialog.app-dialog {
+  width: min(92vw, 34rem);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog.app-dialog::backdrop { background: #142e4577; }
+.saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  margin-top: 8px;
+}
+.saved-item-btn {
+  flex: 1;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+.saved-item-btn small { display: block; color: var(--muted); font-weight: 500; }
+.saved-del {
+  border: 1px solid #e2b8c6;
+  background: #fff5f8;
+  color: #9d2451;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+/* Bottom Page Tabs (MinAstro .page-tabs) */
+.page-tabs {
+  position: fixed;
+  z-index: 9;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px max(12px, calc((100vw - 480px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #b9d8ea;
+  background: #f5fbfff5;
+  box-shadow: 0 -5px 22px #15476b14;
+  backdrop-filter: blur(14px);
+}
+.page-tabs button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-height: 52px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.page-tabs button span { font-size: 1.15rem; line-height: 1.2; }
+.page-tabs button[aria-current="page"] {
+  background: #ccecff;
+  color: #15547b;
+  font-weight: 800;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .entries-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .avastha-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 670px) {
+  .shell { width: calc(100% - 24px); }
+  .hero { grid-template-columns: 1fr; gap: 10px; padding: 18px; }
+  .hero-icon { width: 52px; height: 52px; font-size: 1.6rem; }
+  .form-two-col { grid-template-columns: 1fr; }
+  .system-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entries-grid { grid-template-columns: 1fr; }
+  .mode-tabs button { font-size: .82rem; padding: 9px 4px; }
+  .system-block-body { padding: 12px; }
+}
+@media (pointer: coarse) {
+  input:not([type=radio]), select { font-size: 16px; }
+}
+
+/* Nakshatra Anga Phala specific components (matching MinAstro design tokens) */
+.anga-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.anga-versions {
+  display: grid;
+  gap: 10px;
+}
+.anga-ver-box {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f7fcff;
+  display: grid;
+  gap: 6px;
+}
+.anga-ver-box.is-good {
+  border-color: #9bc8ad;
+  background: #f2fbf5;
+}
+.anga-ver-box.is-caution {
+  border-color: #e2b4a0;
+  background: #fff7f4;
+}
+.anga-ver-box.is-neutral {
+  border-color: #b7d7ea;
+  background: #f2f9fe;
+}
+.anga-ver-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.anga-part-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.anga-part-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sky-accent);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 800;
+}
+.anga-ver-box.is-caution .anga-part-badge { background: #8c341d; }
+.anga-ver-box.is-good .anga-part-badge { background: #1e6341; }
+.anga-range-label {
+  font-size: .8rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+.anga-effect-text {
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.6;
+}
+.yatra-opportunity {
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid #86c5a1;
+  background: #e9f8ef;
+  color: #195336;
+  font-size: .83rem;
+  font-weight: 750;
+}
+.cycle-highlight {
+  display: grid;
+  gap: 10px;
+}
+.cycle-days-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+.cycle-day-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: grid;
+  gap: 6px;
+}
+.cycle-day-card.tone-good { border-color: #9bc8ad; background: #f2fbf5; }
+.cycle-day-card.tone-caution { border-color: #e2b4a0; background: #fff7f4; }
+.cycle-day-card.tone-neutral { border-color: #b7d7ea; background: #f2f9fe; }
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pill-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pill-filter-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sky-accent);
+  font-size: .82rem;
+  font-weight: 750;
+}
+.pill-filter-btn[aria-pressed="true"] {
+  background: var(--sky-accent);
+  border-color: var(--sky-accent);
+  color: #fff;
+}
+.catalog-block {
+  margin-bottom: 18px;
+}
+@media (max-width: 820px) {
+  .anga-grid { grid-template-columns: 1fr; }
+}
