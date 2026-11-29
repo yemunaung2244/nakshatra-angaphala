@@ -11,6 +11,9 @@ import {
   MOON_PLANET_ORDER,
   MOON_BHAVA_READINGS,
   lookupMoonBhava,
+  TRANSIT_MOON_PLANET_ORDER,
+  TRANSIT_MOON_BHAVA_READINGS,
+  lookupTransitMoonBhava,
 } from './moon-planets-data.js';
 import {
   toMM,
@@ -41,6 +44,7 @@ const state = {
   c27Mode: 'live',
   c27CustomInstant: null,
   mpFilter: 'all',
+  mpTransitFilter: 'all',
   lastMpInput: null,
 };
 
@@ -532,49 +536,79 @@ function runCycle27Calculation() {
 
 // --- View 4: Natal Moon to Natal Planets (မူလစန်းနဲ့ မူလဂြိုဟ်တွေ) ---
 
-function runMoonPlanetsCalculation(birthInstant, personName) {
-  const snap = computeSnapshot(birthInstant);
-  const moon = snap.moon;
+function runMoonPlanetsCalculation(birthInstant, transitInstant, personName, isLiveTransit) {
+  const natalSnap = computeSnapshot(birthInstant);
+  const transitSnap = computeSnapshot(transitInstant);
+  const moon = natalSnap.moon;
   const isCancerMoon = moon.rashiIndex === 3; // ကရကဋ်ရာသီ
 
-  const items = MOON_PLANET_ORDER.map(id => {
-    const p = snap.planets.find(pl => pl.id === id);
+  const transitItems = TRANSIT_MOON_PLANET_ORDER.map(id => {
+    const p = transitSnap.planets.find(pl => pl.id === id);
+    const house = ((p.rashiIndex - moon.rashiIndex + 12) % 12) + 1;
+    const reading = lookupTransitMoonBhava(id, house);
+    return { ...p, house, reading };
+  });
+
+  const natalItems = MOON_PLANET_ORDER.map(id => {
+    const p = natalSnap.planets.find(pl => pl.id === id);
     const house = ((p.rashiIndex - moon.rashiIndex + 12) % 12) + 1;
     const reading = lookupMoonBhava(id, house);
     const isRajaYogaConfirmed = id === 'mercury' && house === 10 && isCancerMoon;
     return { ...p, house, reading, isRajaYogaConfirmed };
   });
 
-  const counts = {
-    all: items.length,
-    good: items.filter(x => x.reading?.tone === 'good').length,
-    caution: items.filter(x => x.reading?.tone === 'caution').length,
-    neutral: items.filter(x => x.reading?.tone === 'neutral').length,
+  const tCounts = {
+    all: transitItems.length,
+    good: transitItems.filter(x => x.reading?.tone === 'good').length,
+    caution: transitItems.filter(x => x.reading?.tone === 'caution').length,
+  };
+  const nCounts = {
+    all: natalItems.length,
+    good: natalItems.filter(x => x.reading?.tone === 'good').length,
+    caution: natalItems.filter(x => x.reading?.tone === 'caution').length,
+    neutral: natalItems.filter(x => x.reading?.tone === 'neutral').length,
   };
 
-  const filtered = state.mpFilter === 'all'
-    ? items
-    : items.filter(x => x.reading?.tone === state.mpFilter);
+  const tFiltered = state.mpTransitFilter === 'all'
+    ? transitItems
+    : transitItems.filter(x => x.reading?.tone === state.mpTransitFilter);
+
+  const nFiltered = state.mpFilter === 'all'
+    ? natalItems
+    : natalItems.filter(x => x.reading?.tone === state.mpFilter);
 
   const titlePrefix = personName ? `${personName} — ` : '';
   const overviewHtml = `
     <section class="overview-card">
       <div class="overview-top">
         <div>
-          <p class="eyebrow">${esc(titlePrefix)}မူလစန်းနဲ့ မူလဂြိုဟ်တွေ (စန္ဒြလဂ် ဘာဝ ၁၂ ပါး)</p>
+          <p class="eyebrow">${esc(titlePrefix)}မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ (ဘာဝ ၁၂ ပါး)</p>
           <h2>မူလစန်း · ${esc(moon.rashiName)} (${esc(moon.nakName)} ${toMM(moon.pada)} ပါဒ်)</h2>
         </div>
         <span class="pill neutral">${esc(formatDMS(moon.degInRashi))}</span>
       </div>
       <div class="basis-chips">
         <span class="basis-chip"><strong>မွေးချိန် (MST):</strong> ${esc(formatMyanmarDateTime(birthInstant))}</span>
-        <span class="basis-chip"><strong>၁ တန့်ဘာဝ (စန်း):</strong> ${esc(moon.rashiName)}</span>
-        <span class="basis-chip"><strong>ကောင်း:</strong> ${toMM(counts.good)} · <strong>သတိပြု:</strong> ${toMM(counts.caution)} · <strong>သာမန်:</strong> ${toMM(counts.neutral)}</span>
+        <span class="basis-chip"><strong>ကောဇာအချိန်:</strong> ${esc(formatMyanmarDateTime(transitInstant))}${isLiveTransit ? ' (လက်ရှိ)' : ''}</span>
+        <span class="basis-chip"><strong>၁ တန့်ဘာဝ (မူလစန်း):</strong> ${esc(moon.rashiName)}</span>
       </div>
     </section>
   `;
 
-  const cardsHtml = filtered.map(item => `
+  const transitCardsHtml = tFiltered.map(item => `
+    <article class="entry tone-${item.reading.tone}">
+      <div class="entry-heading">
+        <span class="badge goza">${esc(item.symbol)} ကောဇာ${esc(item.name)}</span>
+        <h4>${esc(item.reading.bhavaName)} (${toMM(item.house)} တန့်)</h4>
+        ${tonePillHtml(item.reading.tone, 'သာမန်')}
+      </div>
+      <p class="hint" style="margin-top:-4px;">${esc(item.rashiName)} · ${esc(item.nakName)} (${toMM(item.pada)} ပါဒ်) · ${esc(formatDMS(item.degInRashi))}</p>
+      <div class="effect-box">${esc(item.reading.text)}</div>
+      ${item.reading.extraNote ? `<p class="hint">${esc(item.reading.extraNote)}</p>` : ''}
+    </article>
+  `).join('');
+
+  const natalCardsHtml = nFiltered.map(item => `
     <article class="entry tone-${item.reading.tone}">
       <div class="entry-heading">
         <span class="badge">${esc(item.symbol)} မူလ${esc(item.name)}</span>
@@ -588,45 +622,67 @@ function runMoonPlanetsCalculation(birthInstant, personName) {
     </article>
   `).join('');
 
-  const summaryRows = items.map(item => `
-    <tr>
-      <td class="nowrap"><strong>${esc(item.symbol)} ${esc(item.name)}</strong></td>
-      <td class="nowrap">${esc(item.rashiName)}</td>
-      <td class="nowrap"><strong>${esc(item.reading.bhavaName)}</strong></td>
-      <td>${esc(item.reading.text)}</td>
-    </tr>
-  `).join('');
+  const natalById = Object.fromEntries(natalItems.map(n => [n.id, n]));
+  const compareRows = transitItems.map(tItem => {
+    const nItem = natalById[tItem.id];
+    const nCell = tItem.id === 'moon'
+      ? `<strong>မူလစန်း (၁ တန့်)</strong> · ${esc(moon.rashiName)}`
+      : `<strong>${esc(nItem.reading.bhavaName)}</strong> (${esc(nItem.rashiName)}) — ${esc(nItem.reading.text)}`;
+    const tCell = `<strong>${esc(tItem.reading.bhavaName)}</strong> (${esc(tItem.rashiName)}) — ${esc(tItem.reading.text)}`;
+    return `
+      <tr>
+        <th class="nowrap">${esc(tItem.symbol)} ${esc(tItem.name)}</th>
+        <td class="nt-natal-col">${nCell}</td>
+        <td class="nt-goza-col">${tCell}</td>
+      </tr>
+    `;
+  }).join('');
 
   const out = document.getElementById('mp-output');
   out.innerHTML = `
     ${overviewHtml}
     <section class="system-block">
       <header class="system-block-header">
-        <h3><span class="system-num">၈ ဂြိုဟ်</span> မူလစန်းမှ မူလဂြိုဟ် (၈) လုံး ဘာဝအဟော</h3>
-        <div class="pill-filter-group" role="group" aria-label="အကျိုးပေး စစ်ထုတ်ရန်">
-          <button type="button" class="pill-filter-btn" data-mp-filter="all" aria-pressed="${state.mpFilter === 'all'}">အားလုံး (${toMM(counts.all)})</button>
-          <button type="button" class="pill-filter-btn" data-mp-filter="good" aria-pressed="${state.mpFilter === 'good'}">ကောင်း (${toMM(counts.good)})</button>
-          <button type="button" class="pill-filter-btn" data-mp-filter="caution" aria-pressed="${state.mpFilter === 'caution'}">သတိပြု (${toMM(counts.caution)})</button>
-          <button type="button" class="pill-filter-btn" data-mp-filter="neutral" aria-pressed="${state.mpFilter === 'neutral'}">သာမန် (${toMM(counts.neutral)})</button>
+        <h3><span class="system-num">ကောဇာ</span> မူလစန်းကနေ ကောဇာဂြိုဟ် (၉) လုံး</h3>
+        <div class="pill-filter-group" role="group" aria-label="ကောဇာ အကျိုးပေး စစ်ထုတ်ရန်">
+          <button type="button" class="pill-filter-btn" data-mpt-filter="all" aria-pressed="${state.mpTransitFilter === 'all'}">အားလုံး (${toMM(tCounts.all)})</button>
+          <button type="button" class="pill-filter-btn" data-mpt-filter="good" aria-pressed="${state.mpTransitFilter === 'good'}">ကောင်း (${toMM(tCounts.good)})</button>
+          <button type="button" class="pill-filter-btn" data-mpt-filter="caution" aria-pressed="${state.mpTransitFilter === 'caution'}">သတိပြု (${toMM(tCounts.caution)})</button>
         </div>
       </header>
       <div class="system-block-body">
         <div class="anga-grid">
-          ${cardsHtml || '<p class="hint">ရွေးချယ်ထားသော အမျိုးအစားတွင် ဂြိုဟ်မရှိပါ။</p>'}
+          ${transitCardsHtml || '<p class="hint">ရွေးချယ်ထားသော အမျိုးအစားတွင် ဂြိုဟ်မရှိပါ။</p>'}
+        </div>
+      </div>
+    </section>
+
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">မူလ</span> မူလစန်းကနေ မူလဂြိုဟ် (၈) လုံး</h3>
+        <div class="pill-filter-group" role="group" aria-label="မူလ အကျိုးပေး စစ်ထုတ်ရန်">
+          <button type="button" class="pill-filter-btn" data-mp-filter="all" aria-pressed="${state.mpFilter === 'all'}">အားလုံး (${toMM(nCounts.all)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="good" aria-pressed="${state.mpFilter === 'good'}">ကောင်း (${toMM(nCounts.good)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="caution" aria-pressed="${state.mpFilter === 'caution'}">သတိပြု (${toMM(nCounts.caution)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="neutral" aria-pressed="${state.mpFilter === 'neutral'}">သာမန် (${toMM(nCounts.neutral)})</button>
+        </div>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${natalCardsHtml || '<p class="hint">ရွေးချယ်ထားသော အမျိုးအစားတွင် ဂြိုဟ်မရှိပါ။</p>'}
         </div>
         <details class="sub-details">
-          <summary>မူလစန်းမှ ဂြိုဟ် (၈) လုံး အကျဉ်းချုပ်ဇယား</summary>
+          <summary>မူလ နှင့် ကောဇာ (၉) ဂြိုဟ် ဘာဝနှိုင်းယှဉ်ဇယား</summary>
           <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table nt-compare-table">
               <thead>
                 <tr>
-                  <th>မူလဂြိုဟ်</th>
-                  <th>ရာသီ</th>
-                  <th>ဘာဝ</th>
-                  <th>အဟော</th>
+                  <th>ဂြိုဟ်</th>
+                  <th>မူလဂြိုဟ် (Natal)</th>
+                  <th>ကောဇာဂြိုဟ် (Transit)</th>
                 </tr>
               </thead>
-              <tbody>${summaryRows}</tbody>
+              <tbody>${compareRows}</tbody>
             </table>
           </div>
         </details>
@@ -634,34 +690,50 @@ function runMoonPlanetsCalculation(birthInstant, personName) {
     </section>
   `;
 
+  out.querySelectorAll('[data-mpt-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mpTransitFilter = btn.dataset.mptFilter;
+      runMoonPlanetsCalculation(birthInstant, transitInstant, personName, isLiveTransit);
+    });
+  });
   out.querySelectorAll('[data-mp-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.mpFilter = btn.dataset.mpFilter;
-      runMoonPlanetsCalculation(birthInstant, personName);
+      runMoonPlanetsCalculation(birthInstant, transitInstant, personName, isLiveTransit);
     });
   });
 }
 
 function renderMoonPlanetsRef() {
+  const mode = document.getElementById('mp-ref-mode').value;
   const filterVal = document.getElementById('mp-ref-filter').value;
   const query = document.getElementById('mp-ref-search').value.trim().toLowerCase();
-  const keys = ['sun', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu'];
-  const showKeys = filterVal === 'all' ? keys : keys.filter(k => k === filterVal);
 
-  let html = `
-    <section class="system-block catalog-block">
-      <header class="system-block-header">
-        <h3><span class="system-num">နိဒါန်း</span> ဆရာမင်းနိုင်၏ မှတ်စုနိဒါန်း</h3>
-      </header>
-      <div class="system-block-body">
-        <p class="preline">${esc(MOON_PLANETS_INTRO)}</p>
-      </div>
-    </section>
-  `;
+  let html = '';
+  if (mode === 'natal') {
+    html += `
+      <section class="system-block catalog-block">
+        <header class="system-block-header">
+          <h3><span class="system-num">နိဒါန်း</span> ဆရာမင်းနိုင်၏ မှတ်စုနိဒါန်း</h3>
+        </header>
+        <div class="system-block-body">
+          <p class="preline">${esc(MOON_PLANETS_INTRO)}</p>
+        </div>
+      </section>
+    `;
+  }
+
+  const isTransit = mode === 'transit';
+  const keys = isTransit
+    ? ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu']
+    : ['sun', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu'];
+  const showKeys = filterVal === 'all' ? keys : keys.filter(k => k === filterVal);
+  const sourceMap = isTransit ? TRANSIT_MOON_BHAVA_READINGS : MOON_BHAVA_READINGS;
 
   for (const k of showKeys) {
-    const tbl = MOON_BHAVA_READINGS[k];
-    if (k === 'rahu') {
+    const tbl = sourceMap[k];
+    if (!tbl) continue;
+    if (!isTransit && k === 'rahu') {
       const rows = tbl.grouped.filter(r =>
         !query || `${r.label} ${r.text}`.toLowerCase().includes(query)
       );
@@ -705,7 +777,8 @@ function renderMoonPlanetsRef() {
       html += `
         <section class="system-block catalog-block">
           <header class="system-block-header">
-            <h3><span class="system-num">၁–၁၂</span> ${esc(tbl.title)}</h3>
+            <h3><span class="system-num">${isTransit ? 'ကောဇာ' : 'မူလ'}</span> ${esc(tbl.title)}</h3>
+            ${tbl.note ? `<span class="pill neutral">${esc(tbl.note)}</span>` : ''}
           </header>
           <div class="system-block-body">
             <div class="table-scroll">
@@ -730,7 +803,7 @@ function renderMoonPlanetsRef() {
     }
   }
 
-  document.getElementById('mp-ref-content').innerHTML = html;
+  document.getElementById('mp-ref-content').innerHTML = html || '<p class="hint">ရှာဖွေမှုနှင့် ကိုက်ညီသော အချက်အလက် မတွေ့ပါ။</p>';
 }
 
 function wireSectionFilters(container, rerenderFn) {
@@ -1187,18 +1260,35 @@ function init() {
         document.getElementById('mp-period').value
       );
       const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('mp-t-day'),
+        document.getElementById('mp-t-month'),
+        document.getElementById('mp-t-year'),
+        document.getElementById('mp-t-hour'),
+        document.getElementById('mp-t-minute'),
+        document.getElementById('mp-t-second'),
+        document.getElementById('mp-t-period')
+      );
       const name = document.getElementById('mp-name').value.trim();
-      state.lastMpInput = { birthInstant, name };
-      runMoonPlanetsCalculation(birthInstant, name);
+      state.lastMpInput = { birthInstant, transitInstant, name, isLive };
+      runMoonPlanetsCalculation(birthInstant, transitInstant, name, isLive);
     } catch (err) {
       errEl.textContent = err.message;
     }
+  });
+
+  document.getElementById('mp-fill-now-btn').addEventListener('click', () => {
+    fillInputsWithInstant(new Date(), {
+      day: 'mp-t-day', month: 'mp-t-month', year: 'mp-t-year',
+      hour: 'mp-t-hour', minute: 'mp-t-minute', second: 'mp-t-second', period: 'mp-t-period',
+    });
   });
 
   document.getElementById('mp-save-btn').addEventListener('click', () => {
     saveChartFromInputs('mp-name', 'mp-day', 'mp-month', 'mp-year', 'mp-hour', 'mp-minute', 'mp-second', 'mp-period', 'mp-error');
   });
 
+  document.getElementById('mp-ref-mode').addEventListener('change', renderMoonPlanetsRef);
   document.getElementById('mp-ref-filter').addEventListener('change', renderMoonPlanetsRef);
   document.getElementById('mp-ref-search').addEventListener('input', renderMoonPlanetsRef);
 
