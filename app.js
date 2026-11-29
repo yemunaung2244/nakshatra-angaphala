@@ -6,6 +6,13 @@ import {
   AUTHOR_NOTES,
 } from './data.js';
 import {
+  BHAVA_NAMES,
+  MOON_PLANETS_INTRO,
+  MOON_PLANET_ORDER,
+  MOON_BHAVA_READINGS,
+  lookupMoonBhava,
+} from './moon-planets-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -21,7 +28,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'natal', 'quick', 'cycle27', 'tables', 'guide'];
+const ALL_VIEWS = ['home', 'natal', 'quick', 'cycle27', 'moonplanets', 'tables', 'guide'];
 
 const state = {
   view: 'home',
@@ -31,6 +38,8 @@ const state = {
   quickCustomInstant: null,
   c27Mode: 'live',
   c27CustomInstant: null,
+  mpFilter: 'all',
+  lastMpInput: null,
 };
 
 function esc(str) {
@@ -41,10 +50,10 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
-function tonePillHtml(tone) {
+function tonePillHtml(tone, neutralLabel = 'ခရီး / သာမန်') {
   if (tone === 'good') return '<span class="pill good">ကောင်း</span>';
   if (tone === 'caution') return '<span class="pill caution">သတိပြု</span>';
-  return '<span class="pill neutral">ခရီး / သာမန်</span>';
+  return `<span class="pill neutral">${esc(neutralLabel)}</span>`;
 }
 
 function normalizeDigits(str) {
@@ -101,7 +110,7 @@ function fillInputsWithInstant(instant, ids) {
   if (ids.period) document.getElementById(ids.period).value = period;
 }
 
-// --- Rendering Helpers ---
+// --- Rendering Helpers (Anga Phala) ---
 
 function renderVersionBox(label, entry) {
   if (!entry) return '';
@@ -468,7 +477,6 @@ function runCycle27Calculation() {
   errEl.textContent = '';
   const nakIdx = Number(document.getElementById('c27-nak-select').value);
   let refInstant = new Date();
-  let isLive = true;
 
   if (state.c27Mode === 'custom') {
     try {
@@ -479,7 +487,6 @@ function runCycle27Calculation() {
       );
       refInstant = mstToDate(dateObj.year, dateObj.month, dateObj.day, 12, 0, 0);
       state.c27CustomInstant = refInstant;
-      isLive = false;
     } catch (e) {
       errEl.textContent = e.message;
       return;
@@ -521,6 +528,209 @@ function runCycle27Calculation() {
     renderJanmaMoonCycleSection(cycles, true) + weekdayTableHtml;
 }
 
+// --- View 4: Natal Moon to Natal Planets (မူလစန်းနဲ့ မူလဂြိုဟ်တွေ) ---
+
+function runMoonPlanetsCalculation(birthInstant, personName) {
+  const snap = computeSnapshot(birthInstant);
+  const moon = snap.moon;
+  const isCancerMoon = moon.rashiIndex === 3; // ကရကဋ်ရာသီ
+
+  const items = MOON_PLANET_ORDER.map(id => {
+    const p = snap.planets.find(pl => pl.id === id);
+    const house = ((p.rashiIndex - moon.rashiIndex + 12) % 12) + 1;
+    const reading = lookupMoonBhava(id, house);
+    const isRajaYogaConfirmed = id === 'mercury' && house === 10 && isCancerMoon;
+    return { ...p, house, reading, isRajaYogaConfirmed };
+  });
+
+  const counts = {
+    all: items.length,
+    good: items.filter(x => x.reading?.tone === 'good').length,
+    caution: items.filter(x => x.reading?.tone === 'caution').length,
+    neutral: items.filter(x => x.reading?.tone === 'neutral').length,
+  };
+
+  const filtered = state.mpFilter === 'all'
+    ? items
+    : items.filter(x => x.reading?.tone === state.mpFilter);
+
+  const titlePrefix = personName ? `${personName} — ` : '';
+  const overviewHtml = `
+    <section class="overview-card">
+      <div class="overview-top">
+        <div>
+          <p class="eyebrow">${esc(titlePrefix)}မူလစန်းနဲ့ မူလဂြိုဟ်တွေ (စန္ဒြလဂ် ဘာဝ ၁၂ ပါး)</p>
+          <h2>မူလစန်း · ${esc(moon.rashiName)} (${esc(moon.nakName)} ${toMM(moon.pada)} ပါဒ်)</h2>
+        </div>
+        <span class="pill neutral">${esc(formatDMS(moon.degInRashi))}</span>
+      </div>
+      <div class="basis-chips">
+        <span class="basis-chip"><strong>မွေးချိန် (MST):</strong> ${esc(formatMyanmarDateTime(birthInstant))}</span>
+        <span class="basis-chip"><strong>၁ တန့်ဘာဝ (စန်း):</strong> ${esc(moon.rashiName)}</span>
+        <span class="basis-chip"><strong>ကောင်း:</strong> ${toMM(counts.good)} · <strong>သတိပြု:</strong> ${toMM(counts.caution)} · <strong>သာမန်:</strong> ${toMM(counts.neutral)}</span>
+      </div>
+    </section>
+  `;
+
+  const cardsHtml = filtered.map(item => `
+    <article class="entry tone-${item.reading.tone}">
+      <div class="entry-heading">
+        <span class="badge">${esc(item.symbol)} မူလ${esc(item.name)}</span>
+        <h4>${esc(item.reading.bhavaName)} (${toMM(item.house)} တန့်)</h4>
+        ${tonePillHtml(item.reading.tone, 'သာမန်')}
+      </div>
+      <p class="hint" style="margin-top:-4px;">${esc(item.rashiName)} · ${esc(item.nakName)} (${toMM(item.pada)} ပါဒ်) · ${esc(formatDMS(item.degInRashi))}</p>
+      <div class="effect-box">${esc(item.reading.text)}</div>
+      ${item.isRajaYogaConfirmed ? '<div class="yatra-opportunity">✦ မူလစန်းသည် ကရကဋ်ရာသီတွင် ရပ်တည်နေသဖြင့် ဤရာဇယုဂ် ပိုမိုသေချာပါသည်။</div>' : ''}
+      ${item.reading.extraNote ? `<p class="hint">${esc(item.reading.extraNote)}</p>` : ''}
+    </article>
+  `).join('');
+
+  const summaryRows = items.map(item => `
+    <tr>
+      <td class="nowrap"><strong>${esc(item.symbol)} ${esc(item.name)}</strong></td>
+      <td class="nowrap">${esc(item.rashiName)}</td>
+      <td class="nowrap"><strong>${esc(item.reading.bhavaName)}</strong></td>
+      <td>${esc(item.reading.text)}</td>
+    </tr>
+  `).join('');
+
+  const out = document.getElementById('mp-output');
+  out.innerHTML = `
+    ${overviewHtml}
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၈ ဂြိုဟ်</span> မူလစန်းမှ မူလဂြိုဟ် (၈) လုံး ဘာဝအဟော</h3>
+        <div class="pill-filter-group" role="group" aria-label="အကျိုးပေး စစ်ထုတ်ရန်">
+          <button type="button" class="pill-filter-btn" data-mp-filter="all" aria-pressed="${state.mpFilter === 'all'}">အားလုံး (${toMM(counts.all)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="good" aria-pressed="${state.mpFilter === 'good'}">ကောင်း (${toMM(counts.good)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="caution" aria-pressed="${state.mpFilter === 'caution'}">သတိပြု (${toMM(counts.caution)})</button>
+          <button type="button" class="pill-filter-btn" data-mp-filter="neutral" aria-pressed="${state.mpFilter === 'neutral'}">သာမန် (${toMM(counts.neutral)})</button>
+        </div>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${cardsHtml || '<p class="hint">ရွေးချယ်ထားသော အမျိုးအစားတွင် ဂြိုဟ်မရှိပါ။</p>'}
+        </div>
+        <details class="sub-details">
+          <summary>မူလစန်းမှ ဂြိုဟ် (၈) လုံး အကျဉ်းချုပ်ဇယား</summary>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>မူလဂြိုဟ်</th>
+                  <th>ရာသီ</th>
+                  <th>ဘာဝ</th>
+                  <th>အဟော</th>
+                </tr>
+              </thead>
+              <tbody>${summaryRows}</tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+  `;
+
+  out.querySelectorAll('[data-mp-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mpFilter = btn.dataset.mpFilter;
+      runMoonPlanetsCalculation(birthInstant, personName);
+    });
+  });
+}
+
+function renderMoonPlanetsRef() {
+  const filterVal = document.getElementById('mp-ref-filter').value;
+  const query = document.getElementById('mp-ref-search').value.trim().toLowerCase();
+  const keys = ['sun', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu'];
+  const showKeys = filterVal === 'all' ? keys : keys.filter(k => k === filterVal);
+
+  let html = `
+    <section class="system-block catalog-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">နိဒါန်း</span> ဆရာမင်းနိုင်၏ မှတ်စုနိဒါန်း</h3>
+      </header>
+      <div class="system-block-body">
+        <p class="preline">${esc(MOON_PLANETS_INTRO)}</p>
+      </div>
+    </section>
+  `;
+
+  for (const k of showKeys) {
+    const tbl = MOON_BHAVA_READINGS[k];
+    if (k === 'rahu') {
+      const rows = tbl.grouped.filter(r =>
+        !query || `${r.label} ${r.text}`.toLowerCase().includes(query)
+      );
+      if (!rows.length) continue;
+      html += `
+        <section class="system-block catalog-block">
+          <header class="system-block-header">
+            <h3><span class="system-num">ရာဟု/ကိတ်</span> ${esc(tbl.title)}</h3>
+            <span class="pill neutral">${esc(tbl.note)}</span>
+          </header>
+          <div class="system-block-body">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th>ဘာဝ</th><th>အဟော</th><th>အခြေအနေ</th></tr>
+                </thead>
+                <tbody>
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="nowrap"><strong>${esc(r.label)}</strong></td>
+                      <td>${esc(r.text)}</td>
+                      <td class="nowrap">${tonePillHtml(r.tone, 'သာမန်')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    } else {
+      const rows = [];
+      for (let h = 1; h <= 12; h++) {
+        const entry = tbl.houses[h];
+        const bName = BHAVA_NAMES[h - 1];
+        if (!query || `${bName} ${entry.text}`.toLowerCase().includes(query)) {
+          rows.push({ h, bName, ...entry });
+        }
+      }
+      if (!rows.length) continue;
+      html += `
+        <section class="system-block catalog-block">
+          <header class="system-block-header">
+            <h3><span class="system-num">၁–၁၂</span> ${esc(tbl.title)}</h3>
+          </header>
+          <div class="system-block-body">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th>ဘာဝ</th><th>အဟော</th><th>အခြေအနေ</th></tr>
+                </thead>
+                <tbody>
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="nowrap"><strong>${esc(r.bName)}</strong></td>
+                      <td>${esc(r.text)}</td>
+                      <td class="nowrap">${tonePillHtml(r.tone, 'သာမန်')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+  }
+
+  document.getElementById('mp-ref-content').innerHTML = html;
+}
+
 function wireSectionFilters(container, rerenderFn) {
   container.querySelectorAll('[data-tr-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -536,7 +746,7 @@ function wireSectionFilters(container, rerenderFn) {
   });
 }
 
-// --- View 4: Reference Tables ---
+// --- View 5: Reference Tables (Anga Phala) ---
 
 function renderTables() {
   const filterGroup = document.getElementById('catalog-group-filter').value;
@@ -666,7 +876,7 @@ function renderTables() {
     tablesHtml || '<p class="hint">ရှာဖွေမှုနှင့် ကိုက်ညီသော အချက်အလက် မတွေ့ပါ။</p>';
 }
 
-// --- View 5: Practical Guide ---
+// --- View 6: Practical Guide ---
 
 function renderGuide() {
   document.getElementById('guide-notes').innerHTML = `
@@ -703,12 +913,53 @@ function saveSavedCharts(list) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
+function saveChartFromInputs(nameId, dayId, monthId, yearId, hourId, minId, secId, periodId, errId) {
+  const errEl = document.getElementById(errId);
+  errEl.textContent = '';
+  try {
+    const bDate = parseDateParts(
+      document.getElementById(dayId),
+      document.getElementById(monthId),
+      document.getElementById(yearId)
+    );
+    const bTime = parse12Hour(
+      normalizeDigits(document.getElementById(hourId).value),
+      normalizeDigits(document.getElementById(minId).value),
+      normalizeDigits(document.getElementById(secId).value),
+      document.getElementById(periodId).value
+    );
+    const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+    const snap = computeSnapshot(birthInstant);
+    const entry = {
+      name: document.getElementById(nameId).value.trim() || 'ဇာတာ',
+      day: String(bDate.day).padStart(2, '0'),
+      month: String(bDate.month).padStart(2, '0'),
+      year: String(bDate.year),
+      hour: normalizeDigits(document.getElementById(hourId).value).padStart(2, '0'),
+      minute: normalizeDigits(document.getElementById(minId).value).padStart(2, '0'),
+      second: (normalizeDigits(document.getElementById(secId).value) || '00').padStart(2, '0'),
+      period: document.getElementById(periodId).value,
+      janmaNakName: snap.moon.nakName,
+      savedAt: Date.now(),
+    };
+    const list = loadSavedCharts();
+    list.unshift(entry);
+    saveSavedCharts(list.slice(0, 50));
+    errEl.style.color = '#1e6341';
+    errEl.textContent = `“${entry.name}” (${entry.janmaNakName}) ကို သိမ်းဆည်းပြီးပါပြီ။`;
+    setTimeout(() => { errEl.style.color = ''; }, 3000);
+  } catch (err) {
+    errEl.style.color = '';
+    errEl.textContent = err.message;
+  }
+}
+
 function renderSavedList() {
   const list = loadSavedCharts();
   const statusEl = document.getElementById('saved-status');
   const listEl = document.getElementById('saved-list');
   if (!list.length) {
-    statusEl.textContent = 'သိမ်းထားသော ဇာတာ မရှိသေးပါ။ မူလ + ကောဇာ တွင် ဖြည့်သွင်းပြီး "ဇာတာသိမ်းမည်" ကို နှိပ်၍ သိမ်းနိုင်ပါသည်။';
+    statusEl.textContent = 'သိမ်းထားသော ဇာတာ မရှိသေးပါ။ မူလ + ကောဇာ သို့မဟုတ် မူလစန်း+ဂြိုဟ် တွင် ဖြည့်သွင်းပြီး "ဇာတာသိမ်းမည်" ကို နှိပ်၍ သိမ်းနိုင်ပါသည်။';
     listEl.innerHTML = '';
     return;
   }
@@ -727,6 +978,7 @@ function renderSavedList() {
     btn.addEventListener('click', () => {
       const item = list[Number(btn.dataset.loadIdx)];
       if (!item) return;
+      // Populate both Natal Anga Phala & Moon-Planets forms
       document.getElementById('natal-name').value = item.name || '';
       document.getElementById('nt-b-day').value = item.day;
       document.getElementById('nt-b-month').value = item.month;
@@ -735,9 +987,23 @@ function renderSavedList() {
       document.getElementById('nt-b-minute').value = item.minute;
       document.getElementById('nt-b-second').value = item.second;
       document.getElementById('nt-b-period').value = item.period;
+
+      document.getElementById('mp-name').value = item.name || '';
+      document.getElementById('mp-day').value = item.day;
+      document.getElementById('mp-month').value = item.month;
+      document.getElementById('mp-year').value = item.year;
+      document.getElementById('mp-hour').value = item.hour;
+      document.getElementById('mp-minute').value = item.minute;
+      document.getElementById('mp-second').value = item.second;
+      document.getElementById('mp-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
-      switchView('natal');
-      document.getElementById('natal-form').requestSubmit();
+      if (state.view === 'moonplanets') {
+        document.getElementById('mp-form').requestSubmit();
+      } else {
+        switchView('natal');
+        document.getElementById('natal-form').requestSubmit();
+      }
     });
   });
 
@@ -771,6 +1037,7 @@ function switchView(viewName) {
   if (viewName === 'cycle27') runCycle27Calculation();
   if (viewName === 'tables') renderTables();
   if (viewName === 'guide') renderGuide();
+  if (viewName === 'moonplanets') renderMoonPlanetsRef();
 }
 
 function startHeaderClock() {
@@ -822,7 +1089,7 @@ function init() {
     });
   });
 
-  // Natal form submit
+  // Natal Anga Phala form
   document.getElementById('natal-form').addEventListener('submit', e => {
     e.preventDefault();
     const errEl = document.getElementById('natal-error');
@@ -864,46 +1131,55 @@ function init() {
   });
 
   document.getElementById('natal-save-btn').addEventListener('click', () => {
-    const errEl = document.getElementById('natal-error');
+    saveChartFromInputs('natal-name', 'nt-b-day', 'nt-b-month', 'nt-b-year', 'nt-b-hour', 'nt-b-minute', 'nt-b-second', 'nt-b-period', 'natal-error');
+  });
+
+  // Moon-Planets form & sub-tabs
+  document.querySelectorAll('[data-mp-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.mpTab;
+      document.querySelectorAll('[data-mp-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.mpTab === tab));
+      });
+      document.getElementById('mp-panel-calc').hidden = tab !== 'calc';
+      document.getElementById('mp-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'ref') renderMoonPlanetsRef();
+    });
+  });
+
+  document.getElementById('mp-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('mp-error');
     errEl.textContent = '';
     try {
       const bDate = parseDateParts(
-        document.getElementById('nt-b-day'),
-        document.getElementById('nt-b-month'),
-        document.getElementById('nt-b-year')
+        document.getElementById('mp-day'),
+        document.getElementById('mp-month'),
+        document.getElementById('mp-year')
       );
       const bTime = parse12Hour(
-        normalizeDigits(document.getElementById('nt-b-hour').value),
-        normalizeDigits(document.getElementById('nt-b-minute').value),
-        normalizeDigits(document.getElementById('nt-b-second').value),
-        document.getElementById('nt-b-period').value
+        normalizeDigits(document.getElementById('mp-hour').value),
+        normalizeDigits(document.getElementById('mp-minute').value),
+        normalizeDigits(document.getElementById('mp-second').value),
+        document.getElementById('mp-period').value
       );
       const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
-      const snap = computeSnapshot(birthInstant);
-      const entry = {
-        name: document.getElementById('natal-name').value.trim() || 'ဇာတာ',
-        day: String(bDate.day).padStart(2, '0'),
-        month: String(bDate.month).padStart(2, '0'),
-        year: String(bDate.year),
-        hour: normalizeDigits(document.getElementById('nt-b-hour').value).padStart(2, '0'),
-        minute: normalizeDigits(document.getElementById('nt-b-minute').value).padStart(2, '0'),
-        second: (normalizeDigits(document.getElementById('nt-b-second').value) || '00').padStart(2, '0'),
-        period: document.getElementById('nt-b-period').value,
-        janmaNakName: snap.moon.nakName,
-        savedAt: Date.now(),
-      };
-      const list = loadSavedCharts();
-      list.unshift(entry);
-      saveSavedCharts(list.slice(0, 50));
-      errEl.style.color = '#1e6341';
-      errEl.textContent = `“${entry.name}” (${entry.janmaNakName}) ကို သိမ်းဆည်းပြီးပါပြီ။`;
-      setTimeout(() => { errEl.style.color = ''; }, 3000);
+      const name = document.getElementById('mp-name').value.trim();
+      state.lastMpInput = { birthInstant, name };
+      runMoonPlanetsCalculation(birthInstant, name);
     } catch (err) {
-      errEl.style.color = '';
       errEl.textContent = err.message;
     }
   });
 
+  document.getElementById('mp-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('mp-name', 'mp-day', 'mp-month', 'mp-year', 'mp-hour', 'mp-minute', 'mp-second', 'mp-period', 'mp-error');
+  });
+
+  document.getElementById('mp-ref-filter').addEventListener('change', renderMoonPlanetsRef);
+  document.getElementById('mp-ref-search').addEventListener('input', renderMoonPlanetsRef);
+
+  // Saved charts dialog
   document.getElementById('open-saved-btn').addEventListener('click', () => {
     renderSavedList();
     document.getElementById('saved-dialog').showModal();

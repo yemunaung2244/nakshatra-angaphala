@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dff3ff">
-  <meta name="description" content="နက္ခတ္တ အင်္ဂဖလ (ဂြိုဟ် ၉ လုံး မူရင်းနှင့် မူကွဲ ကိုယ်အင်္ဂါ အကျိုးပေး) နှင့် ဇနမနက္ခတ် စန်းယှဉ်တဲ့နေ့ (၂၇ ရက်စာ အတို ဟောနည်း)">
-  <title>နက္ခတ္တ အင်္ဂဖလ</title>
-  <link rel="stylesheet" href="style.css?v=anga-2">
-  <script type="module" src="app.js?v=anga-2"></script>
+  <meta name="description" content="နက္ခတ္တ အင်္ဂဖလ၊ ဇနမနက္ခတ် စန်းယှဉ်တဲ့နေ့ (၂၇ ရက်စာ အတို ဟောနည်း) နှင့် မူလစန်းနဲ့ မူလဂြိုဟ်တွေ (ဘာဝ ၁၂ ပါး)">
+  <title>နက္ခတ္တ အင်္ဂဖလ နှင့် မူလစန်းဂြိုဟ်အဟော</title>
+  <link rel="stylesheet" href="style.css?v=anga-3">
+  <script type="module" src="app.js?v=anga-3"></script>
 </head>
 <body>
   <header class="top">
     <div class="shell nav">
       <a class="brand" href="#home" data-view="home">
         <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>နက္ခတ္တ အင်္ဂဖလ</span>
+        <span>နက္ခတ္တ တွက်စက်</span>
       </a>
       <div class="nav-right">
         <span class="live-clock-pill" id="header-clock" title="မြန်မာစံတော်ချိန် (UTC+6:30)">
@@ -33,7 +33,7 @@
         <div class="hero-icon" aria-hidden="true">✦</div>
         <div>
           <p class="eyebrow">နက္ခတ်ဗေဒင် · သီးသန့် Web App</p>
-          <h1>နက္ခတ္တ အင်္ဂဖလ</h1>
+          <h1>နက္ခတ္တ အင်္ဂဖလ နှင့် ဇာတာမှတ်စု</h1>
           <p>အသုံးပြုလိုသည့် စနစ်အမျိုးအစားအလိုက် အောက်ပါ ခလုတ်များမှ ရွေးချယ်တွက်ချက်နိုင်ပါသည်။</p>
         </div>
       </section>
@@ -55,6 +55,12 @@
           <small>ဇနမနက္ခတ် စန်းယှဉ်သည့် နေ့နံ၊ MST ဝင်/ထွက်ချိန် နှင့် ရှေ့ (၂၇) ရက်စာ အဟော</small>
         </button>
 
+        <h2 class="home-group-title">မူလစန်းနဲ့ မူလဂြိုဟ်တွေ (ဘာဝ ၁၂ ပါး)</h2>
+        <button type="button" class="home-choice home-choice-wide" data-view="moonplanets">
+          <span>မူလစန်းနဲ့ မူလဂြိုဟ်တွေ</span>
+          <small>မူလစန်းမှ ဘာဝ (၁–၁၂) အတွင်းရှိ တနင်္ဂနွေ၊ အင်္ဂါ၊ ဗုဒ္ဓဟူး၊ ကြာသပတေး၊ သောကြာ၊ စနေ၊ ရာဟု၊ ကိတ် အဟော</small>
+        </button>
+
         <h2 class="home-group-title">ကျမ်းပါ ဇယားများ နှင့် လက်တွေ့လမ်းညွှန်</h2>
         <button type="button" class="home-choice" data-view="tables">
           <span>ကျမ်းပါ အင်္ဂဖလ ဇယားများ</span>
@@ -67,7 +73,7 @@
       </nav>
     </section>
 
-    <!-- VIEW 1: NATAL + TRANSIT -->
+    <!-- VIEW 1: NATAL + TRANSIT (ANGA PHALA) -->
     <section id="view-natal" hidden>
       <div class="back-home-bar">
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
@@ -137,7 +143,7 @@
       <div id="natal-output" aria-live="polite"></div>
     </section>
 
-    <!-- VIEW 2: QUICK NAKSHATRA + TRANSIT (ဇနမနက္ခတ် / နာမနက္ခတ် တိုက်ရိုက်ရွေး) -->
+    <!-- VIEW 2: QUICK NAKSHATRA + TRANSIT -->
     <section id="view-quick" hidden>
       <div class="back-home-bar">
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
@@ -233,7 +239,86 @@
       <div id="cycle27-output" aria-live="polite"></div>
     </section>
 
-    <!-- VIEW 4: REFERENCE TABLES -->
+    <!-- VIEW 4: NATAL MOON TO NATAL PLANETS (မူလစန်းနဲ့ မူလဂြိုဟ်တွေ) -->
+    <section id="view-moonplanets" hidden>
+      <div class="back-home-bar">
+        <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
+      </div>
+
+      <nav class="nt-switcher" aria-label="မူလစန်းနဲ့ မူလဂြိုဟ်တွေ မီနူး">
+        <button type="button" data-nt="natal" data-mp-tab="calc" aria-pressed="true">မွေးသက္ကရာဇ်ဖြင့် တွက်ရန်</button>
+        <button type="button" data-nt="transit" data-mp-tab="ref" aria-pressed="false">ကျမ်းပါ အဟောဇယားအားလုံး</button>
+      </nav>
+
+      <div id="mp-panel-calc">
+        <form id="mp-form" class="panel controls">
+          <div class="controls-head">
+            <h2>မူလစန်းနဲ့ မူလဂြိုဟ်တွေ (ဘာဝ ၁ မှ ၁၂)</h2>
+          </div>
+
+          <label class="field">အမည် (ရွေးချယ်နိုင်သည် — ဇာတာသိမ်းရန်)
+            <input id="mp-name" type="text" maxlength="80" placeholder="ဥပမာ — မောင်မောင်">
+          </label>
+
+          <div class="form-two-col">
+            <fieldset class="janma-parts">
+              <legend>မူလ မွေးသက္ကရာဇ်</legend>
+              <label>ရက်<input id="mp-day" type="text" inputmode="numeric" maxlength="2" required placeholder="DD"></label>
+              <label>လ<input id="mp-month" type="text" inputmode="numeric" maxlength="2" required placeholder="MM"></label>
+              <label>နှစ်<input id="mp-year" type="text" inputmode="numeric" maxlength="4" required placeholder="YYYY"></label>
+            </fieldset>
+            <fieldset class="janma-parts">
+              <legend>မူလ မွေးချိန် (မြန်မာစံတော်ချိန်)</legend>
+              <label>နာရီ<input id="mp-hour" type="text" inputmode="numeric" maxlength="2" required placeholder="၁-၁၂"></label>
+              <label>မိနစ်<input id="mp-minute" type="text" inputmode="numeric" maxlength="2" required placeholder="၀၀-၅၉"></label>
+              <label>စက္ကန့်<input id="mp-second" type="text" inputmode="numeric" maxlength="2" value="00" placeholder="၀၀-၅၉"></label>
+              <label>AM/PM
+                <select id="mp-period" required>
+                  <option value="">ရွေးပါ</option>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+
+          <div class="wish-actions">
+            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> မူလစန်း + မူလဂြိုဟ် တွက်မည်</button>
+            <button class="akha-edit" type="button" id="mp-save-btn">ဇာတာသိမ်းမည်</button>
+          </div>
+          <p id="mp-error" class="error-msg" role="status"></p>
+          <p class="hint">မူလစန်း ရပ်တည်ရာ ရာသီကို (၁) တန့်ဘာဝအဖြစ်ယူ၍ ကျန်မူလဂြိုဟ် (၈) လုံး၏ ဘာဝအဟောများကို တွက်ချက်ပေးပါသည်။</p>
+        </form>
+
+        <div id="mp-output" aria-live="polite"></div>
+      </div>
+
+      <div id="mp-panel-ref" hidden>
+        <div class="panel controls">
+          <h2>မူလစန်းနဲ့ မူလဂြိုဟ်တွေ ကျမ်းပါ အဟောဇယားအားလုံး</h2>
+          <div class="catalog-controls">
+            <label class="field">ဂြိုဟ်ရွေးရန်
+              <select id="mp-ref-filter">
+                <option value="all">အားလုံး (ဂြိုဟ် ၈ လုံး)</option>
+                <option value="sun">မူလစန်းကနေ မူလတနင်္ဂနွေ</option>
+                <option value="mars">မူလစန်းကနေ မူလအင်္ဂါ</option>
+                <option value="mercury">မူလစန်းကနေ မူလဗုဒ္ဓဟူး</option>
+                <option value="jupiter">မူလစန်းကနေ မူလကြာသပတေး</option>
+                <option value="venus">မူလစန်းကနေ မူလသောကြာ</option>
+                <option value="saturn">မူလစန်းကနေ မူလစနေ</option>
+                <option value="rahu">မူလစန်းကနေ မူလရာဟု နှင့် ကိတ်</option>
+              </select>
+            </label>
+            <label class="field">အဟော ရှာဖွေရန်
+              <input type="search" id="mp-ref-search" placeholder="ဥပမာ — ချမ်းသာ၊ မင်းအစိုးရ၊ ရာဇယုဂ်၊ အိမ်ထောင်">
+            </label>
+          </div>
+        </div>
+        <div id="mp-ref-content"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: REFERENCE TABLES (ANGA PHALA) -->
     <section id="view-tables" hidden>
       <div class="back-home-bar">
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
@@ -260,7 +345,7 @@
       <div id="catalog-tables"></div>
     </section>
 
-    <!-- VIEW 5: PRACTICAL GUIDE & AUTHOR NOTES -->
+    <!-- VIEW 6: PRACTICAL GUIDE & AUTHOR NOTES -->
     <section id="view-guide" hidden>
       <div class="back-home-bar">
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
@@ -281,9 +366,9 @@
 
   <nav class="page-tabs" aria-label="အောက်ခြေ မီနူး">
     <button type="button" data-view="home" aria-current="page"><span aria-hidden="true">⌂</span>ပင်မ</button>
-    <button type="button" data-view="natal"><span aria-hidden="true">✦</span>မူလ+ကောဇာ</button>
-    <button type="button" data-view="quick"><span aria-hidden="true">◷</span>နက္ခတ်ရွေး</button>
+    <button type="button" data-view="natal"><span aria-hidden="true">✦</span>အင်္ဂဖလ</button>
     <button type="button" data-view="cycle27"><span aria-hidden="true">☽</span>၂၇ ရက်စာ</button>
+    <button type="button" data-view="moonplanets"><span aria-hidden="true">◉</span>မူလစန်း+ဂြိုဟ်</button>
   </nav>
 </body>
 </html>
