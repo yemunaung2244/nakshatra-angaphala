@@ -964,3 +964,40 @@ dialog.app-dialog::backdrop { background: #142e4577; }
     padding: 12px 10px;
   }
 }
+
+/* Override bottom nav to 3 tabs & Anga Phala sub-tabs */
+.page-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.anga-subtabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.anga-subtabs button {
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--sky-accent);
+  font-weight: 750;
+  font-size: .88rem;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.anga-subtabs button:hover { background: var(--tint); }
+.anga-subtabs button[aria-pressed="true"] {
+  background: var(--sky-accent);
+  border-color: var(--sky-accent);
+  color: #fff;
+}
+@media (max-width: 670px) {
+  .anga-subtabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .anga-subtabs button {
+    font-size: .82rem;
+    padding: 9px 4px;
+  }
+}
