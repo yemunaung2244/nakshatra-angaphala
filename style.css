@@ -1001,3 +1001,20 @@ dialog.app-dialog::backdrop { background: #142e4577; }
     padding: 9px 4px;
   }
 }
+
+/* Keep Main UI buttons Horizontal (2 columns side-by-side) like MinAstro even on mobile */
+@media (max-width: 670px) {
+  .home-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+  .home-choice {
+    min-height: 92px;
+    padding: 10px 8px;
+    font-size: clamp(.92rem, 3.6vw, 1.15rem);
+  }
+  .home-choice small {
+    font-size: .72rem;
+    line-height: 1.45;
+  }
+}
