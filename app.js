@@ -19,6 +19,9 @@ import {
   computeMarsNakshatra,
 } from './mars-nakshatra-data.js';
 import {
+  computeSaturnNakshatra,
+} from './saturn-nakshatra-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -35,7 +38,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -43,6 +46,8 @@ const state = {
   apTab: 'natal',
   mnTrMode: 'live',
   mnTrCustomInstant: null,
+  snTrMode: 'live',
+  snTrCustomInstant: null,
   transitFilter: 'all',
   versionMode: 'both',
   quickMode: 'live',
@@ -1087,12 +1092,24 @@ function renderSavedList() {
       document.getElementById('mn-b-second').value = item.second;
       document.getElementById('mn-b-period').value = item.period;
 
+      document.getElementById('sn-name').value = item.name || '';
+      document.getElementById('sn-b-day').value = item.day;
+      document.getElementById('sn-b-month').value = item.month;
+      document.getElementById('sn-b-year').value = item.year;
+      document.getElementById('sn-b-hour').value = item.hour;
+      document.getElementById('sn-b-minute').value = item.minute;
+      document.getElementById('sn-b-second').value = item.second;
+      document.getElementById('sn-b-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
       } else if (state.view === 'marsnak') {
         document.querySelector('[data-mn-tab="natal"]').click();
         document.getElementById('mn-natal-form').requestSubmit();
+      } else if (state.view === 'saturnnak') {
+        document.querySelector('[data-sn-tab="natal"]').click();
+        document.getElementById('sn-natal-form').requestSubmit();
       } else {
         switchView('angaphala');
         switchApTab('natal');
@@ -1264,6 +1281,134 @@ function switchApTab(tabName) {
   }
 }
 
+// --- Chapter 4: Saturn Nakshatra (စနေကနေ ယူတဲ့ နက္ခတ်) ---
+
+function renderSaturnNakCard(title, res, saturnWin = null) {
+  const g = res.activeGroup;
+  let metaHtml = '';
+  if (saturnWin?.entry) {
+    const effectEnd = new Date(saturnWin.entry.getTime() + g.durationDays * 86400000);
+    metaHtml = `
+      <div class="slot-meta">
+        <div class="slot-meta-row"><span class="slot-meta-label">စနေစီးနက္ခတ် ဝင်–ထွက် (MST)</span><span class="slot-meta-val">${esc(formatRange(saturnWin.entry, saturnWin.exit))}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">အကျိုးပေးကာလ (${esc(g.durationLabel)})</span><span class="slot-meta-val">${esc(formatMyanmarDate(saturnWin.entry))} – ${esc(formatMyanmarDate(effectEnd))}</span></div>
+      </div>
+    `;
+  }
+  return `
+    <article class="entry tone-${g.tone}">
+      <div class="entry-heading">
+        <span class="badge">${esc(title)}</span>
+        <h4>${esc(res.saturnNakName)} → ${esc(res.janmaNakName)} (${toMM(res.count)} လုံးမြောက်)</h4>
+        ${tonePillHtml(g.tone, 'သာမန်')}
+      </div>
+      <p class="hint" style="margin-top:-4px;">${esc(g.label)} · ${esc(g.durationLabel)}</p>
+      <div class="effect-box">${esc(g.effect)}</div>
+      ${metaHtml}
+    </article>
+  `;
+}
+
+function renderSaturnNakGroupsBlock(title, res) {
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၇</span> ${esc(title)} (စနေ · ${esc(res.saturnNakName)})</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${res.groups.map(g => `
+            <article class="entry tone-${g.tone}" ${g.isActive ? 'style="box-shadow:0 0 0 2px var(--sky-accent);"' : ''}>
+              <div class="entry-heading">
+                <span class="badge ${g.isActive ? 'goza' : ''}">${esc(g.label)}</span>
+                <span class="pill neutral">${esc(g.durationLabel)}</span>
+                ${tonePillHtml(g.tone, 'သာမန်')}
+              </div>
+              <div class="ritual-stars-row">
+                ${g.stars.map(s => `<span class="ritual-star-chip ${s.isJanma ? 'is-moon' : ''}">${esc(s.name)}</span>`).join('')}
+              </div>
+              <p class="anga-effect-text">${esc(g.effect)}</p>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function runSaturnNakQuick() {
+  const errEl = document.getElementById('sn-tr-error');
+  errEl.textContent = '';
+  const janmaIdx = Number(document.getElementById('sn-nak-select').value);
+  let instant = new Date();
+  if (state.snTrMode === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('sn-tr-day'),
+        document.getElementById('sn-tr-month'),
+        document.getElementById('sn-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('sn-tr-hour').value),
+        normalizeDigits(document.getElementById('sn-tr-minute').value),
+        normalizeDigits(document.getElementById('sn-tr-second').value),
+        document.getElementById('sn-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      state.snTrCustomInstant = instant;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const sat = snap.planets.find(p => p.id === 'saturn');
+  const satWin = findPlanetNakshatraWindow('saturn', instant);
+  const res = computeSaturnNakshatra(sat.nakIndex, janmaIdx);
+
+  document.getElementById('sn-quick-output').innerHTML =
+    `<div style="margin-bottom:16px;">${renderSaturnNakCard('ကောဇာစနေ → ဇနမနက္ခတ်', res, satWin)}</div>` +
+    renderSaturnNakGroupsBlock('ကောဇာစနေစီး နက္ခတ် (၈) အုပ်စု', res);
+}
+
+function runSaturnNakNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nSnap = computeSnapshot(birthInstant);
+  const tSnap = computeSnapshot(transitInstant);
+  const nSat = nSnap.planets.find(p => p.id === 'saturn');
+  const tSat = tSnap.planets.find(p => p.id === 'saturn');
+  const janmaIdx = nSnap.moon.nakIndex;
+  const tSatWin = findPlanetNakshatraWindow('saturn', transitInstant);
+
+  const resTransit = computeSaturnNakshatra(tSat.nakIndex, janmaIdx);
+  const resNatal = computeSaturnNakshatra(nSat.nakIndex, janmaIdx);
+
+  const titlePrefix = personName ? `${personName} — ` : '';
+  const overviewHtml = `
+    <section class="overview-card">
+      <div class="overview-top">
+        <div>
+          <p class="eyebrow">${esc(titlePrefix)}စနေကနေ ယူတဲ့ နက္ခတ်</p>
+          <h2>ဇနမနက္ခတ် · ${esc(nSnap.moon.nakName)} (${toMM(nSnap.moon.pada)} ပါဒ်)</h2>
+        </div>
+      </div>
+      <div class="basis-chips">
+        <span class="basis-chip"><strong>မွေးချိန် (MST):</strong> ${esc(formatMyanmarDateTime(birthInstant))}</span>
+        <span class="basis-chip"><strong>ကောဇာအချိန်:</strong> ${esc(formatMyanmarDateTime(transitInstant))}${isLiveTransit ? ' (လက်ရှိ)' : ''}</span>
+        <span class="basis-chip"><strong>ကောဇာစနေ:</strong> ${esc(tSat.nakName)}</span>
+        <span class="basis-chip"><strong>မူလစနေ:</strong> ${esc(nSat.nakName)}</span>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('sn-natal-output').innerHTML =
+    overviewHtml +
+    `<div class="anga-grid" style="margin-bottom:18px;">
+      ${renderSaturnNakCard('ကောဇာစနေ → မူလဇနမနက္ခတ်', resTransit, tSatWin)}
+      ${renderSaturnNakCard('မူလစနေ → မူလဇနမနက္ခတ်', resNatal)}
+    </div>` +
+    renderSaturnNakGroupsBlock('ကောဇာစနေစီး နက္ခတ် (၈) အုပ်စု', resTransit);
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1278,6 +1423,7 @@ function switchView(viewName) {
   if (viewName === 'angaphala') switchApTab(state.apTab);
   if (viewName === 'moonplanets') renderMoonPlanetsRef();
   if (viewName === 'marsnak') runMarsNakTransit();
+  if (viewName === 'saturnnak') runSaturnNakQuick();
 }
 
 // --- Init ---
@@ -1529,6 +1675,82 @@ function init() {
   });
   document.getElementById('mn-save-btn').addEventListener('click', () => {
     saveChartFromInputs('mn-name', 'mn-b-day', 'mn-b-month', 'mn-b-year', 'mn-b-hour', 'mn-b-minute', 'mn-b-second', 'mn-b-period', 'mn-natal-error');
+  });
+
+  // Saturn Nakshatra controls
+  const snSelect = document.getElementById('sn-nak-select');
+  snSelect.innerHTML = nakOptions;
+  if (savedQuickNak != null && Number(savedQuickNak) >= 0 && Number(savedQuickNak) < 27) {
+    snSelect.value = savedQuickNak;
+  }
+  snSelect.addEventListener('change', () => {
+    localStorage.setItem(QUICK_NAK_KEY, snSelect.value);
+    runSaturnNakQuick();
+  });
+
+  document.querySelectorAll('[data-sn-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.snTab;
+      document.querySelectorAll('[data-sn-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.snTab === tab));
+      });
+      document.getElementById('sn-panel-quick').hidden = tab !== 'quick';
+      document.getElementById('sn-panel-natal').hidden = tab !== 'natal';
+      if (tab === 'quick') runSaturnNakQuick();
+    });
+  });
+
+  const snTrMode = document.getElementById('sn-tr-mode');
+  const snTrCustom = document.getElementById('sn-tr-custom');
+  snTrMode.addEventListener('change', () => {
+    state.snTrMode = snTrMode.value;
+    snTrCustom.hidden = state.snTrMode !== 'custom';
+    if (state.snTrMode === 'custom') {
+      fillInputsWithInstant(state.snTrCustomInstant || new Date(), {
+        day: 'sn-tr-day', month: 'sn-tr-month', year: 'sn-tr-year',
+        hour: 'sn-tr-hour', minute: 'sn-tr-minute', second: 'sn-tr-second', period: 'sn-tr-period',
+      });
+    }
+    runSaturnNakQuick();
+  });
+  document.getElementById('sn-quick-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runSaturnNakQuick();
+  });
+  document.getElementById('sn-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('sn-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('sn-b-day'),
+        document.getElementById('sn-b-month'),
+        document.getElementById('sn-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('sn-b-hour').value),
+        normalizeDigits(document.getElementById('sn-b-minute').value),
+        normalizeDigits(document.getElementById('sn-b-second').value),
+        document.getElementById('sn-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('sn-t-day'),
+        document.getElementById('sn-t-month'),
+        document.getElementById('sn-t-year'),
+        document.getElementById('sn-t-hour'),
+        document.getElementById('sn-t-minute'),
+        document.getElementById('sn-t-second'),
+        document.getElementById('sn-t-period')
+      );
+      const name = document.getElementById('sn-name').value.trim();
+      runSaturnNakNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('sn-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('sn-name', 'sn-b-day', 'sn-b-month', 'sn-b-year', 'sn-b-hour', 'sn-b-minute', 'sn-b-second', 'sn-b-period', 'sn-natal-error');
   });
 
   // Initial route

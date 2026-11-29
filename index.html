@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dff3ff">
   <title>နက္ခတ္တ</title>
-  <link rel="stylesheet" href="style.css?v=anga-7">
-  <script type="module" src="app.js?v=anga-7"></script>
+  <link rel="stylesheet" href="style.css?v=anga-8">
+  <script type="module" src="app.js?v=anga-8"></script>
 </head>
 <body>
   <header class="top">
@@ -26,6 +26,7 @@
         <button type="button" class="home-choice" data-view="angaphala">နက္ခတ္တ အင်္ဂဖလ</button>
         <button type="button" class="home-choice" data-view="moonplanets">မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ</button>
         <button type="button" class="home-choice" data-view="marsnak">အင်္ဂါစီး နက္ခတ်</button>
+        <button type="button" class="home-choice" data-view="saturnnak">စနေကနေ ယူတဲ့ နက္ခတ်</button>
       </nav>
     </section>
 
@@ -407,6 +408,117 @@
           <p id="mn-natal-error" class="error-msg" role="status"></p>
         </form>
         <div id="mn-natal-output" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4: SATURN NAKSHATRA (စနေကနေ ယူတဲ့ နက္ခတ်) -->
+    <section id="view-saturnnak" hidden>
+      <div class="back-home-bar">
+        <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
+      </div>
+
+      <nav class="nt-switcher" aria-label="စနေကနေ ယူတဲ့ နက္ခတ်">
+        <button type="button" data-nt="transit" data-sn-tab="quick" aria-pressed="true">နက္ခတ်ရွေး (ကောဇာ)</button>
+        <button type="button" data-nt="natal" data-sn-tab="natal" aria-pressed="false">မူလ + ကောဇာ</button>
+      </nav>
+
+      <div id="sn-panel-quick">
+        <form id="sn-quick-form" class="panel controls">
+          <div class="form-two-col">
+            <label class="field">ဇနမနက္ခတ်
+              <select id="sn-nak-select"></select>
+            </label>
+            <label class="field">ကောဇာ အချိန်
+              <select id="sn-tr-mode">
+                <option value="live">လက်ရှိအချိန်</option>
+                <option value="custom">ရက်စွဲရွေးရန်</option>
+              </select>
+            </label>
+          </div>
+          <div id="sn-tr-custom" hidden>
+            <div class="form-two-col">
+              <fieldset class="janma-parts">
+                <legend>ကောဇာ ရက်စွဲ</legend>
+                <label>ရက်<input id="sn-tr-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
+                <label>လ<input id="sn-tr-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
+                <label>နှစ်<input id="sn-tr-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
+              </fieldset>
+              <fieldset class="janma-parts">
+                <legend>ကောဇာ အချိန်</legend>
+                <label>နာရီ<input id="sn-tr-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
+                <label>မိနစ်<input id="sn-tr-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+                <label>စက္ကန့်<input id="sn-tr-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+                <label>AM/PM
+                  <select id="sn-tr-period">
+                    <option value="AM">AM</option>
+                    <option value="PM">PM</option>
+                  </select>
+                </label>
+              </fieldset>
+            </div>
+            <div class="wish-actions" style="margin-top:10px;">
+              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            </div>
+          </div>
+          <p id="sn-tr-error" class="error-msg" role="status"></p>
+        </form>
+        <div id="sn-quick-output" aria-live="polite"></div>
+      </div>
+
+      <div id="sn-panel-natal" hidden>
+        <form id="sn-natal-form" class="panel controls">
+          <label class="field">အမည်
+            <input id="sn-name" type="text" maxlength="80" placeholder="အမည်">
+          </label>
+          <div class="form-two-col">
+            <fieldset class="janma-parts">
+              <legend>မွေးသက္ကရာဇ်</legend>
+              <label>ရက်<input id="sn-b-day" type="text" inputmode="numeric" maxlength="2" required placeholder="DD"></label>
+              <label>လ<input id="sn-b-month" type="text" inputmode="numeric" maxlength="2" required placeholder="MM"></label>
+              <label>နှစ်<input id="sn-b-year" type="text" inputmode="numeric" maxlength="4" required placeholder="YYYY"></label>
+            </fieldset>
+            <fieldset class="janma-parts">
+              <legend>မွေးချိန်</legend>
+              <label>နာရီ<input id="sn-b-hour" type="text" inputmode="numeric" maxlength="2" required placeholder="၁-၁၂"></label>
+              <label>မိနစ်<input id="sn-b-minute" type="text" inputmode="numeric" maxlength="2" required placeholder="၀၀-၅၉"></label>
+              <label>စက္ကန့်<input id="sn-b-second" type="text" inputmode="numeric" maxlength="2" value="00" placeholder="၀၀-၅၉"></label>
+              <label>AM/PM
+                <select id="sn-b-period" required>
+                  <option value="">ရွေးပါ</option>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <div class="form-two-col">
+            <fieldset class="janma-parts">
+              <legend>ကောဇာ ရက်စွဲ</legend>
+              <label>ရက်<input id="sn-t-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
+              <label>လ<input id="sn-t-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
+              <label>နှစ်<input id="sn-t-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
+            </fieldset>
+            <fieldset class="janma-parts">
+              <legend>ကောဇာ အချိန်</legend>
+              <label>နာရီ<input id="sn-t-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
+              <label>မိနစ်<input id="sn-t-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+              <label>စက္ကန့်<input id="sn-t-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+              <label>AM/PM
+                <select id="sn-t-period">
+                  <option value="">ယခု</option>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <div class="wish-actions">
+            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            <button class="akha-edit" type="button" id="sn-save-btn">သိမ်းမည်</button>
+          </div>
+          <p id="sn-natal-error" class="error-msg" role="status"></p>
+        </form>
+        <div id="sn-natal-output" aria-live="polite"></div>
       </div>
     </section>
   </main>
