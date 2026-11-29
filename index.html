@@ -4,49 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dff3ff">
-  <meta name="description" content="နက္ခတ္တ အင်္ဂဖလ နှင့် မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ (ဘာဝ ၁၂ ပါး)">
-  <title>နက္ခတ္တ အင်္ဂဖလ နှင့် မူလစန်းဂြိုဟ်အဟော</title>
-  <link rel="stylesheet" href="style.css?v=anga-5">
-  <script type="module" src="app.js?v=anga-5"></script>
+  <title>နက္ခတ္တ</title>
+  <link rel="stylesheet" href="style.css?v=anga-6">
+  <script type="module" src="app.js?v=anga-6"></script>
 </head>
 <body>
   <header class="top">
     <div class="shell nav">
       <a class="brand" href="#home" data-view="home">
         <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>နက္ခတ္တ တွက်စက်</span>
+        <span>နက္ခတ္တ</span>
       </a>
-      <div class="nav-right">
-        <span class="live-clock-pill" id="header-clock" title="မြန်မာစံတော်ချိန် (UTC+6:30)">
-          <span class="live-dot" aria-hidden="true"></span>
-          <span id="header-clock-text">…</span>
-        </span>
-        <button type="button" id="open-saved-btn" class="save-chart-link">သိမ်းထားသော ဇာတာများ</button>
-      </div>
+      <button type="button" id="open-saved-btn" class="save-chart-link">Saved</button>
     </div>
   </header>
 
   <main class="shell">
-    <!-- MAIN UI (2 HORIZONTAL BUTTONS LIKE MINASTRO) -->
+    <!-- MAIN UI (2 HORIZONTAL BUTTONS ONLY) -->
     <section id="view-home">
-      <section class="hero">
-        <div class="hero-icon" aria-hidden="true">✦</div>
-        <div>
-          <p class="eyebrow">နက္ခတ်ဗေဒင် · သီးသန့် Web App</p>
-          <h1>နက္ခတ္တ အင်္ဂဖလ နှင့် ဇာတာမှတ်စု</h1>
-          <p>အသုံးပြုလိုသည့် စနစ်ကို အောက်ပါ ခလုတ် (၂) ခုမှ ရွေးချယ်တွက်ချက်နိုင်ပါသည်။</p>
-        </div>
-      </section>
-
-      <nav class="home-menu" aria-label="ပင်မစာမျက်နှာ မီနူး">
-        <button type="button" class="home-choice" data-view="angaphala">
-          <span>နက္ခတ္တ အင်္ဂဖလ</span>
-          <small>ဂြိုဟ် (၉) လုံး ကိုယ်အင်္ဂါ အကျိုးပေး နှင့် (၂၇) ရက်စာ အတိုဟောနည်း</small>
-        </button>
-        <button type="button" class="home-choice" data-view="moonplanets">
-          <span>မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ</span>
-          <small>မူလစန်းမှ ဘာဝ (၁–၁၂) အတွင်းရှိ မူလ (၈) ဂြိုဟ် နှင့် ကောဇာ (၉) ဂြိုဟ်</small>
-        </button>
+      <nav class="home-menu" aria-label="ပင်မစာမျက်နှာ">
+        <button type="button" class="home-choice" data-view="angaphala">နက္ခတ္တ အင်္ဂဖလ</button>
+        <button type="button" class="home-choice" data-view="moonplanets">မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ</button>
       </nav>
     </section>
 
@@ -56,32 +34,28 @@
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
       </div>
 
-      <nav class="anga-subtabs" aria-label="နက္ခတ္တ အင်္ဂဖလ အတွင်းမီနူး">
+      <nav class="anga-subtabs" aria-label="နက္ခတ္တ အင်္ဂဖလ">
         <button type="button" data-ap-tab="natal" aria-pressed="true">မူလ + ကောဇာ</button>
-        <button type="button" data-ap-tab="quick" aria-pressed="false">နက္ခတ်ရွေး (ကောဇာ)</button>
-        <button type="button" data-ap-tab="cycle27" aria-pressed="false">(၂၇) ရက်စာ</button>
-        <button type="button" data-ap-tab="ref" aria-pressed="false">ဇယားနှင့် လမ်းညွှန်</button>
+        <button type="button" data-ap-tab="quick" aria-pressed="false">နက္ခတ်ရွေး</button>
+        <button type="button" data-ap-tab="cycle27" aria-pressed="false">၂၇ ရက်စာ</button>
+        <button type="button" data-ap-tab="ref" aria-pressed="false">ဇယား / လမ်းညွှန်</button>
       </nav>
 
       <div id="ap-panel-natal">
         <form id="natal-form" class="panel controls">
-          <div class="controls-head">
-            <h2>မူလ + ကောဇာ နက္ခတ္တ အင်္ဂဖလ</h2>
-          </div>
-
-          <label class="field">အမည် (ရွေးချယ်နိုင်သည် — ဇာတာသိမ်းရန်)
-            <input id="natal-name" type="text" maxlength="80" placeholder="ဥပမာ — မောင်မောင်">
+          <label class="field">အမည်
+            <input id="natal-name" type="text" maxlength="80" placeholder="အမည်">
           </label>
 
           <div class="form-two-col">
             <fieldset class="janma-parts">
-              <legend>မူလ မွေးသက္ကရာဇ်</legend>
+              <legend>မွေးသက္ကရာဇ်</legend>
               <label>ရက်<input id="nt-b-day" type="text" inputmode="numeric" maxlength="2" required placeholder="DD"></label>
               <label>လ<input id="nt-b-month" type="text" inputmode="numeric" maxlength="2" required placeholder="MM"></label>
               <label>နှစ်<input id="nt-b-year" type="text" inputmode="numeric" maxlength="4" required placeholder="YYYY"></label>
             </fieldset>
             <fieldset class="janma-parts">
-              <legend>မူလ မွေးချိန် (မြန်မာစံတော်ချိန်)</legend>
+              <legend>မွေးချိန်</legend>
               <label>နာရီ<input id="nt-b-hour" type="text" inputmode="numeric" maxlength="2" required placeholder="၁-၁၂"></label>
               <label>မိနစ်<input id="nt-b-minute" type="text" inputmode="numeric" maxlength="2" required placeholder="၀၀-၅၉"></label>
               <label>စက္ကန့်<input id="nt-b-second" type="text" inputmode="numeric" maxlength="2" value="00" placeholder="၀၀-၅၉"></label>
@@ -97,19 +71,19 @@
 
           <div class="form-two-col">
             <fieldset class="janma-parts">
-              <legend>ကောဇာ စစ်ဆေးလိုသည့် ရက်စွဲ (မထည့်လျှင် ယနေ့)</legend>
+              <legend>ကောဇာ ရက်စွဲ</legend>
               <label>ရက်<input id="nt-t-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
               <label>လ<input id="nt-t-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
               <label>နှစ်<input id="nt-t-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
             </fieldset>
             <fieldset class="janma-parts">
-              <legend>ကောဇာ စစ်ဆေးလိုသည့် အချိန် (မထည့်လျှင် ယခု)</legend>
+              <legend>ကောဇာ အချိန်</legend>
               <label>နာရီ<input id="nt-t-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
               <label>မိနစ်<input id="nt-t-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
               <label>စက္ကန့်<input id="nt-t-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
               <label>AM/PM
                 <select id="nt-t-period">
-                  <option value="">ယခုအချိန်</option>
+                  <option value="">ယခု</option>
                   <option value="AM">AM</option>
                   <option value="PM">PM</option>
                 </select>
@@ -118,12 +92,10 @@
           </div>
 
           <div class="wish-actions">
-            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> မူလ + ကောဇာ တွက်မည်</button>
-            <button class="akha-edit" type="button" id="natal-fill-now-btn">ကောဇာနေရာ ယခုအချိန်ဖြည့်ရန်</button>
-            <button class="akha-edit" type="button" id="natal-save-btn">ဇာတာသိမ်းမည်</button>
+            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            <button class="akha-edit" type="button" id="natal-save-btn">သိမ်းမည်</button>
           </div>
           <p id="natal-error" class="error-msg" role="status"></p>
-          <p class="hint">မြန်မာစံတော်ချိန် (Asia/Yangon · UTC+၆:၃၀) နှင့် Lahiri အယနံသဖြင့် တွက်ချက်ပေးပါသည်။</p>
         </form>
 
         <div id="natal-output" aria-live="polite"></div>
@@ -131,18 +103,14 @@
 
       <div id="ap-panel-quick" hidden>
         <form id="quick-form" class="panel controls">
-          <div class="controls-head">
-            <h2>နက္ခတ်ရွေး (ကောဇာ / နာမနက္ခတ်)</h2>
-          </div>
-
           <div class="form-two-col">
-            <label class="field">ဇနမနက္ခတ် / နာမနက္ခတ် ရွေးပါ
+            <label class="field">ဇနမနက္ခတ် / နာမနက္ခတ်
               <select id="quick-nak-select"></select>
             </label>
-            <label class="field">ကောဇာ အချိန်ရွေးနည်း
+            <label class="field">ကောဇာ အချိန်
               <select id="quick-mode-select">
-                <option value="live">လက်ရှိအချိန် (အလိုအလျောက် Live)</option>
-                <option value="custom">ရက်စွဲနှင့် အချိန် အတိအကျ ရွေးတွက်ရန်</option>
+                <option value="live">လက်ရှိအချိန်</option>
+                <option value="custom">ရက်စွဲရွေးရန်</option>
               </select>
             </label>
           </div>
@@ -156,7 +124,7 @@
                 <label>နှစ်<input id="qk-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
               </fieldset>
               <fieldset class="janma-parts">
-                <legend>ကောဇာ အချိန် (MST)</legend>
+                <legend>ကောဇာ အချိန်</legend>
                 <label>နာရီ<input id="qk-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
                 <label>မိနစ်<input id="qk-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
                 <label>စက္ကန့်<input id="qk-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
@@ -168,13 +136,11 @@
                 </label>
               </fieldset>
             </div>
-            <div class="wish-actions" style="margin-top: 12px;">
-              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> ကောဇာ တွက်မည်</button>
-              <button class="akha-edit" type="button" id="quick-now-btn">လက်ရှိအချိန် ပြန်ကြည့်မည်</button>
+            <div class="wish-actions" style="margin-top: 10px;">
+              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
             </div>
           </div>
           <p id="quick-error" class="error-msg" role="status"></p>
-          <p class="hint">မွေးချိန်အတိအကျ မသိသူများ သို့မဟုတ် <strong>နာမနက္ခတ်</strong> ဖြင့် စစ်ဆေးလိုသူများအတွက် အမြန်တွက်နိုင်ပါသည်။</p>
         </form>
 
         <div id="quick-output" aria-live="polite"></div>
@@ -182,36 +148,30 @@
 
       <div id="ap-panel-cycle27" hidden>
         <form id="cycle27-form" class="panel controls">
-          <div class="controls-head">
-            <h2>ဇနမနက္ခတ် စန်းယှဉ်တဲ့နေ့ — (၂၇) ရက်စာ အတို ဟောနည်း</h2>
-          </div>
-
           <div class="form-two-col">
-            <label class="field">မိမိ၏ ဇနမနက္ခတ် ရွေးပါ
+            <label class="field">ဇနမနက္ခတ်
               <select id="c27-nak-select"></select>
             </label>
-            <label class="field">စစ်ဆေးလိုသည့် ရက်စွဲ
+            <label class="field">ရက်စွဲ
               <select id="c27-mode-select">
-                <option value="live">ယနေ့ / လက်ရှိအချိန် (Live)</option>
-                <option value="custom">ရက်စွဲ အတိအကျ ရွေးစစ်ရန်</option>
+                <option value="live">ယနေ့</option>
+                <option value="custom">ရက်စွဲရွေးရန်</option>
               </select>
             </label>
           </div>
 
           <div id="c27-custom-fields" hidden>
             <fieldset class="janma-parts">
-              <legend>စစ်ဆေးလိုသည့် ရက်စွဲ (MST)</legend>
+              <legend>ရက်စွဲ</legend>
               <label>ရက်<input id="c27-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
               <label>လ<input id="c27-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
               <label>နှစ်<input id="c27-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
             </fieldset>
-            <div class="wish-actions" style="margin-top: 12px;">
-              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> (၂၇) ရက်စာ တွက်မည်</button>
-              <button class="akha-edit" type="button" id="c27-now-btn">ယနေ့ ပြန်ကြည့်မည်</button>
+            <div class="wish-actions" style="margin-top: 10px;">
+              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
             </div>
           </div>
           <p id="c27-error" class="error-msg" role="status"></p>
-          <p class="hint">နက္ခတ်တစ်လုံးသည် (၂၇) ရက်နေလျှင် တစ်ကြိမ် စန်းယှဉ်ပါသည်။ ဇနမနက္ခတ် စန်းယှဉ်သည့်နေ့ကို ကြည့်၍ (၂၇) ရက်စာ အတို ဟောနည်းဖြစ်ပါသည်။</p>
         </form>
 
         <div id="cycle27-output" aria-live="polite"></div>
@@ -219,21 +179,20 @@
 
       <div id="ap-panel-ref" hidden>
         <div class="panel controls">
-          <h2>ကျမ်းပါ နက္ခတ္တ အင်္ဂဖလ ဇယားများ နှင့် လမ်းညွှန်</h2>
-          <div class="catalog-controls">
-            <label class="field">ဂြိုဟ်အုပ်စု ရွေးရန်
+          <div class="catalog-controls" style="margin-bottom:0;">
+            <label class="field">ဂြိုဟ်အုပ်စု
               <select id="catalog-group-filter">
-                <option value="all">အားလုံး (ဂြိုဟ် ၉ လုံး + ၂၇ ရက်စာ)</option>
-                <option value="sun">တနင်္ဂနွေဂြိုဟ် (မူရင်း + မူကွဲ)</option>
-                <option value="moon">ကောဇာ တနင်္လာဂြိုဟ်</option>
-                <option value="mars">အင်္ဂါဂြိုဟ် (မူရင်း + မူကွဲ)</option>
-                <option value="benefics">ဗုဒ္ဓဟူး၊ ကြာသပတေး၊ သောကြာ (မူရင်း + မူကွဲ)</option>
-                <option value="malefics">စနေ၊ ရာဟု၊ ကိတ် (မူရင်း + မူကွဲ)</option>
-                <option value="weekday27">ဇနမနက္ခတ် စန်းယှဉ်တဲ့နေ့ (၂၇ ရက်စာ)</option>
+                <option value="all">အားလုံး</option>
+                <option value="sun">တနင်္ဂနွေ</option>
+                <option value="moon">ကောဇာ တနင်္လာ</option>
+                <option value="mars">အင်္ဂါ</option>
+                <option value="benefics">ဗုဒ္ဓဟူး၊ ကြာသပတေး၊ သောကြာ</option>
+                <option value="malefics">စနေ၊ ရာဟု၊ ကိတ်</option>
+                <option value="weekday27">၂၇ ရက်စာ</option>
               </select>
             </label>
-            <label class="field">ကိုယ်အင်္ဂါ / အကျိုးပေး ရှာဖွေရန်
-              <input type="search" id="catalog-search" placeholder="ဥပမာ — ဦးခေါင်း၊ မျက်နှာ၊ ငွေကြေး၊ ခရီး">
+            <label class="field">ရှာဖွေရန်
+              <input type="search" id="catalog-search" placeholder="ရှာဖွေရန်">
             </label>
           </div>
         </div>
@@ -242,36 +201,32 @@
       </div>
     </section>
 
-    <!-- CHAPTER 2: NATAL MOON TO NATAL & TRANSIT PLANETS (MERGED SAME SYSTEM) -->
+    <!-- CHAPTER 2: NATAL MOON TO NATAL & TRANSIT PLANETS -->
     <section id="view-moonplanets" hidden>
       <div class="back-home-bar">
         <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
       </div>
 
-      <nav class="nt-switcher" aria-label="မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ မီနူး">
-        <button type="button" data-nt="natal" data-mp-tab="calc" aria-pressed="true">မူလ + ကောဇာ တွက်ရန်</button>
-        <button type="button" data-nt="transit" data-mp-tab="ref" aria-pressed="false">ကျမ်းပါ ဇယားအားလုံး</button>
+      <nav class="nt-switcher" aria-label="မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ">
+        <button type="button" data-nt="natal" data-mp-tab="calc" aria-pressed="true">မူလ + ကောဇာ</button>
+        <button type="button" data-nt="transit" data-mp-tab="ref" aria-pressed="false">ဇယားများ</button>
       </nav>
 
       <div id="mp-panel-calc">
         <form id="mp-form" class="panel controls">
-          <div class="controls-head">
-            <h2>မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ (ဘာဝ ၁ မှ ၁၂)</h2>
-          </div>
-
-          <label class="field">အမည် (ရွေးချယ်နိုင်သည် — ဇာတာသိမ်းရန်)
-            <input id="mp-name" type="text" maxlength="80" placeholder="ဥပမာ — မောင်မောင်">
+          <label class="field">အမည်
+            <input id="mp-name" type="text" maxlength="80" placeholder="အမည်">
           </label>
 
           <div class="form-two-col">
             <fieldset class="janma-parts">
-              <legend>မူလ မွေးသက္ကရာဇ်</legend>
+              <legend>မွေးသက္ကရာဇ်</legend>
               <label>ရက်<input id="mp-day" type="text" inputmode="numeric" maxlength="2" required placeholder="DD"></label>
               <label>လ<input id="mp-month" type="text" inputmode="numeric" maxlength="2" required placeholder="MM"></label>
               <label>နှစ်<input id="mp-year" type="text" inputmode="numeric" maxlength="4" required placeholder="YYYY"></label>
             </fieldset>
             <fieldset class="janma-parts">
-              <legend>မူလ မွေးချိန် (မြန်မာစံတော်ချိန်)</legend>
+              <legend>မွေးချိန်</legend>
               <label>နာရီ<input id="mp-hour" type="text" inputmode="numeric" maxlength="2" required placeholder="၁-၁၂"></label>
               <label>မိနစ်<input id="mp-minute" type="text" inputmode="numeric" maxlength="2" required placeholder="၀၀-၅၉"></label>
               <label>စက္ကန့်<input id="mp-second" type="text" inputmode="numeric" maxlength="2" value="00" placeholder="၀၀-၅၉"></label>
@@ -287,19 +242,19 @@
 
           <div class="form-two-col">
             <fieldset class="janma-parts">
-              <legend>ကောဇာ စစ်ဆေးလိုသည့် ရက်စွဲ (မထည့်လျှင် ယနေ့)</legend>
+              <legend>ကောဇာ ရက်စွဲ</legend>
               <label>ရက်<input id="mp-t-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
               <label>လ<input id="mp-t-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
               <label>နှစ်<input id="mp-t-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
             </fieldset>
             <fieldset class="janma-parts">
-              <legend>ကောဇာ စစ်ဆေးလိုသည့် အချိန် (မထည့်လျှင် ယခု)</legend>
+              <legend>ကောဇာ အချိန်</legend>
               <label>နာရီ<input id="mp-t-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
               <label>မိနစ်<input id="mp-t-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
               <label>စက္ကန့်<input id="mp-t-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
               <label>AM/PM
                 <select id="mp-t-period">
-                  <option value="">ယခုအချိန်</option>
+                  <option value="">ယခု</option>
                   <option value="AM">AM</option>
                   <option value="PM">PM</option>
                 </select>
@@ -308,12 +263,10 @@
           </div>
 
           <div class="wish-actions">
-            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> မူလ + ကောဇာ တွက်မည်</button>
-            <button class="akha-edit" type="button" id="mp-fill-now-btn">ကောဇာနေရာ ယခုအချိန်ဖြည့်ရန်</button>
-            <button class="akha-edit" type="button" id="mp-save-btn">ဇာတာသိမ်းမည်</button>
+            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            <button class="akha-edit" type="button" id="mp-save-btn">သိမ်းမည်</button>
           </div>
           <p id="mp-error" class="error-msg" role="status"></p>
-          <p class="hint">မူလစန်း ရပ်တည်ရာ ရာသီကို (၁) တန့်ဘာဝအဖြစ်ယူ၍ မူလဂြိုဟ် (၈) လုံး နှင့် ကောဇာဂြိုဟ် (၉) လုံး၏ ဘာဝအဟောများကို တစ်ပြိုင်နက် တွက်ချက်ပေးပါသည်။</p>
         </form>
 
         <div id="mp-output" aria-live="polite"></div>
@@ -321,29 +274,28 @@
 
       <div id="mp-panel-ref" hidden>
         <div class="panel controls">
-          <h2>မူလစန်းနှင့် မူလ/ကောဇာ ဂြိုဟ်များ ကျမ်းပါ ဇယားအားလုံး</h2>
-          <div class="catalog-controls">
-            <label class="field">အမျိုးအစား ရွေးရန်
+          <div class="catalog-controls" style="margin-bottom:0;">
+            <label class="field">အမျိုးအစား
               <select id="mp-ref-mode">
-                <option value="transit">မူလစန်းကနေ ကောဇာဂြိုဟ် (၉) လုံး</option>
-                <option value="natal">မူလစန်းကနေ မူလဂြိုဟ် (၈) လုံး</option>
+                <option value="transit">ကောဇာဂြိုဟ်များ</option>
+                <option value="natal">မူလဂြိုဟ်များ</option>
               </select>
             </label>
-            <label class="field">ဂြိုဟ်ရွေးရန်
+            <label class="field">ဂြိုဟ်
               <select id="mp-ref-filter">
                 <option value="all">အားလုံး</option>
                 <option value="sun">တနင်္ဂနွေ</option>
-                <option value="moon">ကောဇာစန်း (တနင်္လာ)</option>
+                <option value="moon">ကောဇာစန်း</option>
                 <option value="mars">အင်္ဂါ</option>
                 <option value="mercury">ဗုဒ္ဓဟူး</option>
                 <option value="jupiter">ကြာသပတေး</option>
                 <option value="venus">သောကြာ</option>
                 <option value="saturn">စနေ</option>
-                <option value="rahu">ရာဟု နှင့် ကိတ်</option>
+                <option value="rahu">ရာဟု / ကိတ်</option>
               </select>
             </label>
-            <label class="field">အဟော ရှာဖွေရန်
-              <input type="search" id="mp-ref-search" placeholder="ဥပမာ — ချမ်းသာ၊ မင်းအစိုးရ၊ ရာထူး၊ အိမ်ထောင်">
+            <label class="field">ရှာဖွေရန်
+              <input type="search" id="mp-ref-search" placeholder="ရှာဖွေရန်">
             </label>
           </div>
         </div>
@@ -361,11 +313,5 @@
     <p id="saved-status" class="hint"></p>
     <div id="saved-list"></div>
   </dialog>
-
-  <nav class="page-tabs" aria-label="အောက်ခြေ မီနူး">
-    <button type="button" data-view="home" aria-current="page"><span aria-hidden="true">⌂</span>ပင်မ</button>
-    <button type="button" data-view="angaphala"><span aria-hidden="true">✦</span>နက္ခတ္တ အင်္ဂဖလ</button>
-    <button type="button" data-view="moonplanets"><span aria-hidden="true">◉</span>မူလစန်း+ဂြိုဟ်</button>
-  </nav>
 </body>
 </html>

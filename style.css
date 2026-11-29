@@ -1018,3 +1018,11 @@ dialog.app-dialog::backdrop { background: #142e4577; }
     line-height: 1.45;
   }
 }
+
+/* Clean minimal spacing without fixed bottom bar */
+body {
+  padding-bottom: 32px;
+}
+.home-menu {
+  margin-block: 24px;
+}

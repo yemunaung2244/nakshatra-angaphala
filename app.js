@@ -306,7 +306,7 @@ function renderTransitAngaSection(transitItems, containerIdPrefix) {
             <button type="button" class="pill-filter-btn" data-tr-filter="caution" aria-pressed="${state.transitFilter === 'caution'}">သတိပြု (${toMM(counts.caution)})</button>
             <button type="button" class="pill-filter-btn" data-tr-filter="neutral" aria-pressed="${state.transitFilter === 'neutral'}">ခရီး/သာမန် (${toMM(counts.neutral)})</button>
           </div>
-          <span class="hint">ကောဇာ တနင်္လာဂြိုဟ်တွင် မူရင်းမူတစ်မျိုးသာ ရှိပါသည်။</span>
+
         </div>
 
         <div class="anga-grid">
@@ -356,7 +356,7 @@ function renderNatalAngaSection(natalItems, transitItems) {
         <span class="pill neutral">ဇနမနက္ခတ်မှ ရေတွက်ချက်</span>
       </header>
       <div class="system-block-body">
-        <p class="hint">မူလဇာတာတွင် သတိပြုရမည့် ဂြိုဟ်တစ်လုံးသည် ကောဇာ၌ ကောင်းကျိုးပေးသော အကွက်သို့ ရောက်လာချိန်တွင် ထိုဂြိုဟ်အတွက် ယတြာ/အစီအရင် ပြုလုပ်နိုင်ကြောင်း ကျမ်းတွင် ညွှန်ပြထားပါသည်။</p>
+
         <div class="anga-grid">
           ${cardsHtml}
         </div>
@@ -1131,19 +1131,9 @@ function switchView(viewName) {
   if (viewName === 'moonplanets') renderMoonPlanetsRef();
 }
 
-function startHeaderClock() {
-  const el = document.getElementById('header-clock-text');
-  const tick = () => {
-    el.textContent = formatMyanmarDateTime(new Date(), true);
-  };
-  tick();
-  setInterval(tick, 1000);
-}
-
 // --- Init ---
 
 function init() {
-  startHeaderClock();
 
   const nakOptions = NAKSHATRAS.map((name, idx) =>
     `<option value="${idx}">${toMM(idx + 1)}။ ${esc(name)}</option>`
@@ -1219,12 +1209,6 @@ function init() {
     }
   });
 
-  document.getElementById('natal-fill-now-btn').addEventListener('click', () => {
-    fillInputsWithInstant(new Date(), {
-      day: 'nt-t-day', month: 'nt-t-month', year: 'nt-t-year',
-      hour: 'nt-t-hour', minute: 'nt-t-minute', second: 'nt-t-second', period: 'nt-t-period',
-    });
-  });
 
   document.getElementById('natal-save-btn').addEventListener('click', () => {
     saveChartFromInputs('natal-name', 'nt-b-day', 'nt-b-month', 'nt-b-year', 'nt-b-hour', 'nt-b-minute', 'nt-b-second', 'nt-b-period', 'natal-error');
@@ -1277,12 +1261,6 @@ function init() {
     }
   });
 
-  document.getElementById('mp-fill-now-btn').addEventListener('click', () => {
-    fillInputsWithInstant(new Date(), {
-      day: 'mp-t-day', month: 'mp-t-month', year: 'mp-t-year',
-      hour: 'mp-t-hour', minute: 'mp-t-minute', second: 'mp-t-second', period: 'mp-t-period',
-    });
-  });
 
   document.getElementById('mp-save-btn').addEventListener('click', () => {
     saveChartFromInputs('mp-name', 'mp-day', 'mp-month', 'mp-year', 'mp-hour', 'mp-minute', 'mp-second', 'mp-period', 'mp-error');
@@ -1316,13 +1294,6 @@ function init() {
     e.preventDefault();
     runQuickCalculation();
   });
-  document.getElementById('quick-now-btn').addEventListener('click', () => {
-    state.quickMode = 'live';
-    quickModeSelect.value = 'live';
-    quickCustomFields.hidden = true;
-    runQuickCalculation();
-  });
-
   // Cycle 27 controls
   const c27ModeSelect = document.getElementById('c27-mode-select');
   const c27CustomFields = document.getElementById('c27-custom-fields');
@@ -1338,12 +1309,6 @@ function init() {
   });
   document.getElementById('cycle27-form').addEventListener('submit', e => {
     e.preventDefault();
-    runCycle27Calculation();
-  });
-  document.getElementById('c27-now-btn').addEventListener('click', () => {
-    state.c27Mode = 'live';
-    c27ModeSelect.value = 'live';
-    c27CustomFields.hidden = true;
     runCycle27Calculation();
   });
 
