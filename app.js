@@ -41,6 +41,10 @@ import {
   computePabba,
 } from './pabba-chakra-data.js';
 import {
+  HOUSE_NAK_NOTES,
+  computeHouseNakshatra,
+} from './house-nakshatra-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -57,7 +61,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -1769,6 +1773,90 @@ function renderPabbaRef() {
     benefitsHtml;
 }
 
+// --- Chapter 7: House / City Conquest Nakshatras (မြို့သိမ်း၊ အိမ်သိမ်းတဲ့ နက္ခတ်တွေ) ---
+
+function runHouseNakshatra() {
+  const errEl = document.getElementById('hn-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('hn-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('hn-day'),
+        document.getElementById('hn-month'),
+        document.getElementById('hn-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('hn-hour').value),
+        normalizeDigits(document.getElementById('hn-minute').value),
+        normalizeDigits(document.getElementById('hn-second').value),
+        document.getElementById('hn-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+
+  const snap = computeSnapshot(instant);
+  const res = computeHouseNakshatra(snap.sun.nakIndex, snap.moon.nakIndex);
+  const sunWin = findPlanetNakshatraWindow('sun', instant);
+  const moonWin = findPlanetNakshatraWindow('moon', instant);
+  const g = res.activeGroup;
+
+  const activeCard = `
+    <article class="entry tone-${g.tone}" style="margin-bottom:16px;">
+      <div class="entry-heading">
+        <span class="badge goza">နေ · ${esc(res.sunNakName)} → စန်း · ${esc(res.moonNakName)} (${toMM(res.count)} လုံးမြောက်)</span>
+        <span class="pill neutral">${esc(g.origin)}</span>
+        ${tonePillHtml(g.tone, 'သာမန်')}
+      </div>
+      <div class="effect-box">${esc(g.effect)}</div>
+      <div class="slot-meta">
+        <div class="slot-meta-row"><span class="slot-meta-label">ကောဇာအချိန် (MST)</span><span class="slot-meta-val">${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">ကောဇာတနင်္လာ ဝင်–ထွက်</span><span class="slot-meta-val">${esc(formatRange(moonWin.entry, moonWin.exit))}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">ကောဇာတနင်္ဂနွေ ဝင်–ထွက်</span><span class="slot-meta-val">${esc(formatRange(sunWin.entry, sunWin.exit))}</span></div>
+      </div>
+    </article>
+  `;
+
+  const groupsBlock = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၇</span> ကောဇာတနင်္ဂနွေ (${esc(res.sunNakName)}) မှ နက္ခတ် (၇) အုပ်စု</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${res.groups.map(grp => `
+            <article class="entry tone-${grp.tone}" ${grp.isActive ? 'style="box-shadow:0 0 0 2px var(--sky-accent);"' : ''}>
+              <div class="entry-heading">
+                <span class="badge ${grp.isActive ? 'goza' : ''}">${esc(grp.label)}</span>
+                <span class="pill neutral">${esc(grp.origin)}</span>
+                ${tonePillHtml(grp.tone, 'သာမန်')}
+              </div>
+              <div class="ritual-stars-row">
+                ${grp.stars.map(s => `<span class="ritual-star-chip ${s.isMoon ? 'is-moon' : ''}">${esc(s.name)}</span>`).join('')}
+              </div>
+              <p class="anga-effect-text">${esc(grp.effect)}</p>
+            </article>
+          `).join('')}
+        </div>
+        <details class="sub-details">
+          <summary>ကျမ်းပါ မှတ်ချက်များ</summary>
+          <div class="notes-list">
+            ${HOUSE_NAK_NOTES.map(n => `<article class="note-card"><p>${esc(n)}</p></article>`).join('')}
+          </div>
+        </details>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('hn-output').innerHTML = activeCard + groupsBlock;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1786,6 +1874,7 @@ function switchView(viewName) {
   if (viewName === 'saturnnak') runSaturnNakQuick();
   if (viewName === 'pathirahu') runPathiRahuTransit();
   if (viewName === 'pabba') runPabbaCalculation();
+  if (viewName === 'housenak') runHouseNakshatra();
 }
 
 // --- Init ---
@@ -2207,6 +2296,24 @@ function init() {
       if (tab === 'calc') runPabbaCalculation();
       if (tab === 'ref') renderPabbaRef();
     });
+  });
+
+  // House / City Conquest Nakshatra controls
+  const hnMode = document.getElementById('hn-mode');
+  const hnCustom = document.getElementById('hn-custom');
+  hnMode.addEventListener('change', () => {
+    hnCustom.hidden = hnMode.value !== 'custom';
+    if (hnMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'hn-day', month: 'hn-month', year: 'hn-year',
+        hour: 'hn-hour', minute: 'hn-minute', second: 'hn-second', period: 'hn-period',
+      });
+    }
+    runHouseNakshatra();
+  });
+  document.getElementById('hn-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runHouseNakshatra();
   });
 
   // Initial route
