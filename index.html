@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dff3ff">
   <title>နက္ခတ္တ</title>
-  <link rel="stylesheet" href="style.css?v=anga-9">
-  <script type="module" src="app.js?v=anga-9"></script>
+  <link rel="stylesheet" href="style.css?v=anga-10">
+  <script type="module" src="app.js?v=anga-10"></script>
 </head>
 <body>
   <header class="top">
@@ -28,6 +28,7 @@
         <button type="button" class="home-choice" data-view="marsnak">အင်္ဂါစီး နက္ခတ်</button>
         <button type="button" class="home-choice" data-view="saturnnak">စနေကနေ ယူတဲ့ နက္ခတ်</button>
         <button type="button" class="home-choice" data-view="pathirahu">ပထိ ရာဟုစက်</button>
+        <button type="button" class="home-choice" data-view="pabba">စတုပဗ္ဗစက်နဲ့ ပဉ္စပဗ္ဗစက်</button>
       </nav>
     </section>
 
@@ -631,6 +632,42 @@
 
       <div id="pr-panel-ref" hidden>
         <div id="pr-ref-output"></div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 6: CHATU PABBA & PANCHA PABBA CHAKRA (စတုပဗ္ဗစက်နဲ့ ပဉ္စပဗ္ဗစက်) -->
+    <section id="view-pabba" hidden>
+      <div class="back-home-bar">
+        <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
+      </div>
+
+      <nav class="nt-switcher" aria-label="စတုပဗ္ဗစက်နဲ့ ပဉ္စပဗ္ဗစက်">
+        <button type="button" data-nt="natal" data-pb-tab="calc" aria-pressed="true">စစ်ဆေးရန်</button>
+        <button type="button" data-nt="transit" data-pb-tab="ref" aria-pressed="false">ဇယား / လမ်းညွှန်</button>
+      </nav>
+
+      <div id="pb-panel-calc">
+        <form id="pb-form" class="panel controls">
+          <div class="form-two-col">
+            <label class="field">စတင်ပတ်သက်သူ နက္ခတ်
+              <select id="pb-init-nak"></select>
+            </label>
+            <label class="field">ကျား / မ (နပုန်းနက္ခတ်အတွက်)
+              <select id="pb-gender">
+                <option value="male">ယောကျ်ား</option>
+                <option value="female">မိန်းမ</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">အပတ်သက်ခံရသူ / ဆောင်မည့် နက္ခတ်
+            <select id="pb-target-nak"></select>
+          </label>
+        </form>
+        <div id="pb-output" aria-live="polite"></div>
+      </div>
+
+      <div id="pb-panel-ref" hidden>
+        <div id="pb-ref-output"></div>
       </div>
     </section>
   </main>

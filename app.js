@@ -30,6 +30,17 @@ import {
   computePathiRahu,
 } from './pathi-rahu-data.js';
 import {
+  MALE_STARS,
+  FEMALE_STARS,
+  NEUTER_STARS,
+  CHATU_PABBA,
+  PANCHA_PABBA,
+  PABBA_BENEFITS,
+  PABBA_NOTES,
+  nak28Name,
+  computePabba,
+} from './pabba-chakra-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -46,7 +57,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -1626,6 +1637,138 @@ function renderPathiRahuRef() {
   `;
 }
 
+// --- Chapter 6: Chatu Pabba & Pancha Pabba Chakra (စတုပဗ္ဗစက်နဲ့ ပဉ္စပဗ္ဗစက်) ---
+
+function runPabbaCalculation() {
+  const initNum = Number(document.getElementById('pb-init-nak').value);
+  const gender = document.getElementById('pb-gender').value;
+  const targetRaw = document.getElementById('pb-target-nak').value;
+  const targetNum = targetRaw ? Number(targetRaw) : null;
+  const res = computePabba(initNum, gender, targetNum);
+
+  const overviewHtml = `
+    <section class="overview-card">
+      <div class="overview-top">
+        <div>
+          <p class="eyebrow">${esc(res.starGender.label)} · သုံးရမည့်စက်</p>
+          <h2>${esc(res.chakraName)}</h2>
+        </div>
+        <span class="pill neutral">${esc(res.initiatorNakName)} · ${esc(res.initGroup.name)}</span>
+      </div>
+    </section>
+  `;
+
+  const verdictHtml = res.comparison
+    ? `
+      <article class="entry tone-${res.comparison.tone}" style="margin-bottom:16px;">
+        <div class="entry-heading">
+          <span class="badge ${res.comparison.sameGroup ? 'goza' : ''}">${esc(res.initiatorNakName)} (${esc(res.initGroup.name)}) → ${esc(res.targetNakName)} (${esc(res.targetGroup.name)})</span>
+          ${tonePillHtml(res.comparison.tone, 'သာမန်')}
+        </div>
+        <div class="effect-box">${esc(res.comparison.verdict)}</div>
+        <p class="hint">${esc(res.comparison.detail)}</p>
+      </article>
+    `
+    : '';
+
+  const groupsHtml = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၈</span> ${esc(res.chakraName)} အုပ်စုများ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${res.groups.map(g => `
+            <article class="entry ${g.isInitGroup ? 'tone-caution' : 'tone-good'}" ${g.isInitGroup ? 'style="box-shadow:0 0 0 2px #8c341d;"' : g.isTargetGroup ? 'style="box-shadow:0 0 0 2px var(--sky-accent);"' : ''}>
+              <div class="entry-heading">
+                <span class="badge ${g.isInitGroup ? 'goza' : ''}">${esc(g.name)}</span>
+                ${g.isInitGroup ? '<span class="pill caution">မိမိအုပ်စု (ရေရှည်ရှောင်ရန်)</span>' : '<span class="pill good">အုပ်စုမတူ (ကောင်း)</span>'}
+              </div>
+              <div class="ritual-stars-row">
+                ${g.starObjs.map(s => {
+                  const cls = s.isInit ? 'is-overlap' : s.isTarget ? 'is-moon' : '';
+                  return `<span class="ritual-star-chip ${cls}">${esc(s.name)}</span>`;
+                }).join('')}
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('pb-output').innerHTML = overviewHtml + verdictHtml + groupsHtml;
+}
+
+function renderPabbaRef() {
+  const genderHtml = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၇</span> ဖိုဓာတ် · မဓာတ် · နပုန်းဓာတ် နက္ခတ်မူ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          <article class="entry">
+            <div class="entry-heading"><span class="badge">အဖိုဓာတ် (၁၄ လုံး)</span><span class="pill neutral">ပဉ္စပဗ္ဗစက်</span></div>
+            <div class="ritual-stars-row">${MALE_STARS.map(n => `<span class="ritual-star-chip">${esc(nak28Name(n))}</span>`).join('')}</div>
+          </article>
+          <article class="entry">
+            <div class="entry-heading"><span class="badge">အမဓာတ် (၁၀ လုံး)</span><span class="pill neutral">စတုပဗ္ဗစက်</span></div>
+            <div class="ritual-stars-row">${FEMALE_STARS.map(n => `<span class="ritual-star-chip">${esc(nak28Name(n))}</span>`).join('')}</div>
+          </article>
+          <article class="entry">
+            <div class="entry-heading"><span class="badge">နပုန်းဓာတ် (၃ လုံး)</span><span class="pill neutral">ကျား=ပဉ္စ / မ=စတု</span></div>
+            <div class="ritual-stars-row">${NEUTER_STARS.map(n => `<span class="ritual-star-chip">${esc(nak28Name(n))}</span>`).join('')}</div>
+          </article>
+        </div>
+      </div>
+    </section>
+  `;
+
+  const renderChakraTable = (title, groups) => `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၈</span> ${esc(title)}</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          ${groups.map(g => `
+            <article class="entry">
+              <div class="entry-heading"><span class="badge">${esc(g.name)}</span></div>
+              <div class="ritual-stars-row">${g.stars.map(n => `<span class="ritual-star-chip">${esc(nak28Name(n))}</span>`).join('')}</div>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  const benefitsHtml = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">ပဗ္ဗ</span> ပဗ္ဗ၏ အကျိုးကျေးဇူးများ နှင့် လမ်းညွှန်</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="note-card">
+          <h4>ပဗ္ဗ အကျိုးကျေးဇူး (၁၇) ချက်</h4>
+          <ul style="margin:8px 0 0;padding-inline-start:20px;">
+            ${PABBA_BENEFITS.map(b => `<li>${esc(b)}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="notes-list">
+          ${PABBA_NOTES.map(n => `<article class="note-card"><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p></article>`).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('pb-ref-output').innerHTML =
+    genderHtml +
+    renderChakraTable('စတုပဗ္ဗစက် (ကြတ္တိကာမှ စ — ၄ အုပ်စု)', CHATU_PABBA) +
+    renderChakraTable('ပဉ္စပဗ္ဗစက် (မိဂသီမှ စ — ၅ အုပ်စု)', PANCHA_PABBA) +
+    benefitsHtml;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1642,6 +1785,7 @@ function switchView(viewName) {
   if (viewName === 'marsnak') runMarsNakTransit();
   if (viewName === 'saturnnak') runSaturnNakQuick();
   if (viewName === 'pathirahu') runPathiRahuTransit();
+  if (viewName === 'pabba') runPabbaCalculation();
 }
 
 // --- Init ---
@@ -2037,6 +2181,32 @@ function init() {
   });
   document.getElementById('pr-save-btn').addEventListener('click', () => {
     saveChartFromInputs('pr-name', 'pr-b-day', 'pr-b-month', 'pr-b-year', 'pr-b-hour', 'pr-b-minute', 'pr-b-second', 'pr-b-period', 'pr-natal-error');
+  });
+
+  // Pabba Chakra controls
+  const nak28Options = NAKSHATRAS_28.map(n =>
+    `<option value="${n.num}">${toMM(n.num)}။ ${esc(n.name)}</option>`
+  ).join('');
+  const pbInitSel = document.getElementById('pb-init-nak');
+  const pbTargetSel = document.getElementById('pb-target-nak');
+  pbInitSel.innerHTML = nak28Options;
+  pbTargetSel.innerHTML = `<option value="">— မရွေးသေးပါ —</option>${nak28Options}`;
+
+  pbInitSel.addEventListener('change', runPabbaCalculation);
+  document.getElementById('pb-gender').addEventListener('change', runPabbaCalculation);
+  pbTargetSel.addEventListener('change', runPabbaCalculation);
+
+  document.querySelectorAll('[data-pb-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.pbTab;
+      document.querySelectorAll('[data-pb-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.pbTab === tab));
+      });
+      document.getElementById('pb-panel-calc').hidden = tab !== 'calc';
+      document.getElementById('pb-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'calc') runPabbaCalculation();
+      if (tab === 'ref') renderPabbaRef();
+    });
   });
 
   // Initial route
