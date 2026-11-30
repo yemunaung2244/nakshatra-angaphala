@@ -51,6 +51,25 @@ import {
   findPadumaZone,
 } from './paduma-chakra-data.js';
 import {
+  SUN_PATA_STARS,
+  computeSunPata,
+} from './sun-pata-data.js';
+import {
+  DIKA_DIRECTIONS,
+  DIKA_GRID_ORDER,
+  DIKA_NOTES,
+  computeDikaChakra,
+} from './dika-chakra-data.js';
+import {
+  KULA_STARS,
+  AKULA_STARS,
+  KULAKULA_STARS,
+  CLASS_META,
+  KULAKULA_NOTES,
+  computeKulakula,
+  starName28,
+} from './kulakula-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -67,7 +86,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak', 'paduma'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak', 'paduma', 'sunpata', 'dika', 'kulakula'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -1150,6 +1169,33 @@ function renderSavedList() {
       document.getElementById('pd-b-second').value = item.second;
       document.getElementById('pd-b-period').value = item.period;
 
+      document.getElementById('sp-name').value = item.name || '';
+      document.getElementById('sp-b-day').value = item.day;
+      document.getElementById('sp-b-month').value = item.month;
+      document.getElementById('sp-b-year').value = item.year;
+      document.getElementById('sp-b-hour').value = item.hour;
+      document.getElementById('sp-b-minute').value = item.minute;
+      document.getElementById('sp-b-second').value = item.second;
+      document.getElementById('sp-b-period').value = item.period;
+
+      document.getElementById('dk-name').value = item.name || '';
+      document.getElementById('dk-b-day').value = item.day;
+      document.getElementById('dk-b-month').value = item.month;
+      document.getElementById('dk-b-year').value = item.year;
+      document.getElementById('dk-b-hour').value = item.hour;
+      document.getElementById('dk-b-minute').value = item.minute;
+      document.getElementById('dk-b-second').value = item.second;
+      document.getElementById('dk-b-period').value = item.period;
+
+      document.getElementById('kk-name').value = item.name || '';
+      document.getElementById('kk-b-day').value = item.day;
+      document.getElementById('kk-b-month').value = item.month;
+      document.getElementById('kk-b-year').value = item.year;
+      document.getElementById('kk-b-hour').value = item.hour;
+      document.getElementById('kk-b-minute').value = item.minute;
+      document.getElementById('kk-b-second').value = item.second;
+      document.getElementById('kk-b-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
@@ -1165,6 +1211,15 @@ function renderSavedList() {
       } else if (state.view === 'paduma') {
         document.querySelector('[data-pd-tab="natal"]').click();
         document.getElementById('pd-natal-form').requestSubmit();
+      } else if (state.view === 'sunpata') {
+        document.querySelector('[data-sp-tab="natal"]').click();
+        document.getElementById('sp-natal-form').requestSubmit();
+      } else if (state.view === 'dika') {
+        document.querySelector('[data-dk-tab="natal"]').click();
+        document.getElementById('dk-natal-form').requestSubmit();
+      } else if (state.view === 'kulakula') {
+        document.querySelector('[data-kk-tab="natal"]').click();
+        document.getElementById('kk-natal-form').requestSubmit();
       } else {
         switchView('angaphala');
         switchApTab('natal');
@@ -2044,6 +2099,409 @@ function renderPadumaRef() {
   `;
 }
 
+// --- Chapter 9: Sun Pata & Ravi Yoga Nakshatras (ရှာမပြီးသေးသော နက္ခတ်များ) ---
+
+function renderSunPataBlock(title, sp, instant, isLive = false, extraJanmaIdx = null) {
+  const janmaMatch = extraJanmaIdx != null ? sp.items.find(it => it.nakIndex === extraJanmaIdx) : null;
+  const alerts = [];
+  if (sp.moonMatch) {
+    alerts.push(`<div class="yatra-opportunity" ${sp.moonMatch.isRaviYoga ? '' : 'style="border-color:#d8a391;background:#fff1eb;color:#8c341d;"'}>✦ စန်း (${esc(sp.moonMatch.nakName)}) သည် <strong>${esc(sp.moonMatch.name)}</strong> (${toMM(sp.moonMatch.count)} လုံးမြောက် · ${esc(sp.moonMatch.category)}) တွင် ယှဉ်နေပါသည်။</div>`);
+  }
+  if (janmaMatch) {
+    alerts.push(`<div class="yatra-opportunity" ${janmaMatch.isRaviYoga ? '' : 'style="border-color:#d8a391;background:#fff1eb;color:#8c341d;"'}>✦ မူလဇနမနက္ခတ် (${esc(janmaMatch.nakName)}) သည် ကောဇာနေမှ <strong>${esc(janmaMatch.name)}</strong> (${toMM(janmaMatch.count)} လုံးမြောက်) တွင် ကျရောက်နေပါသည်။</div>`);
+  }
+  if (sp.vikaraRahuAlert) {
+    alerts.push('<div class="yatra-opportunity" style="border-color:#d8a391;background:#fff1eb;color:#8c341d;">⚠ ဝိကာရနက္ခတ်တွင် ရာဟု စီးနေသဖြင့် စိတ်ဖောက်ပြန်/ခံစားမှုပြင်းထန်ခြင်းကို အထူးသတိပြုပါ။</div>');
+  }
+
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">နေ</span> ${esc(title)} (နေ · ${esc(sp.sunNakName)}) · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+      </header>
+      <div class="system-block-body">
+        ${alerts.join('')}
+        <div class="anga-grid">
+          ${sp.items.map(it => {
+            const highlight = it.hasMoon || (extraJanmaIdx != null && it.nakIndex === extraJanmaIdx);
+            return `
+              <article class="entry tone-${it.tone}" ${highlight ? 'style="box-shadow:0 0 0 2px var(--sky-accent);"' : ''}>
+                <div class="entry-heading">
+                  <span class="badge ${it.isRaviYoga ? '' : 'goza'}">${toMM(it.count)} လုံး · ${esc(it.name)}</span>
+                  <h4>${esc(it.nakName)}</h4>
+                  <span class="pill ${it.isRaviYoga ? 'good' : 'caution'}">${esc(it.category)}</span>
+                </div>
+                <p class="anga-effect-text">${esc(it.shortEffect)}</p>
+                ${it.occupants.length ? `<div class="ritual-stars-row">${it.occupants.map(o => `<span class="ritual-star-chip ${o.id === 'moon' || o.id === 'rahu' ? 'is-moon' : ''}">${esc(o.symbol)} ${esc(o.name)}</span>`).join('')}</div>` : ''}
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function runSunPataTransit() {
+  const errEl = document.getElementById('sp-tr-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('sp-tr-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('sp-tr-day'),
+        document.getElementById('sp-tr-month'),
+        document.getElementById('sp-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('sp-tr-hour').value),
+        normalizeDigits(document.getElementById('sp-tr-minute').value),
+        normalizeDigits(document.getElementById('sp-tr-second').value),
+        document.getElementById('sp-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const sp = computeSunPata(snap.sun.nakIndex, snap.planets);
+  document.getElementById('sp-transit-output').innerHTML =
+    renderSunPataBlock('ကောဇာ တနင်္ဂနွေမှ ပါတ / ရဝိယုဂ် နက္ခတ် (၆) လုံး', sp, instant, isLive);
+}
+
+function runSunPataNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nSnap = computeSnapshot(birthInstant);
+  const tSnap = computeSnapshot(transitInstant);
+  const nSp = computeSunPata(nSnap.sun.nakIndex, nSnap.planets);
+  const tSp = computeSunPata(tSnap.sun.nakIndex, tSnap.planets);
+  const titlePrefix = personName ? `${personName} — ` : '';
+  document.getElementById('sp-natal-output').innerHTML =
+    renderSunPataBlock(`${titlePrefix}မူလဇာတာ (နေ → မူလဂြိုဟ်များ)`, nSp, birthInstant, false) +
+    renderSunPataBlock(`${titlePrefix}ကောဇာ (နေ → ကောဇာဂြိုဟ်များ)`, tSp, transitInstant, isLiveTransit, nSnap.moon.nakIndex);
+}
+
+function renderSunPataRef() {
+  document.getElementById('sp-ref-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၆</span> တနင်္ဂနွေစီးနက္ခတ်မှ ပါတ / ရဝိယုဂ် နက္ခတ် (၆) လုံး အသေးစိတ်</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="notes-list">
+          ${SUN_PATA_STARS.map(s => `
+            <article class="note-card">
+              <h4>${toMM(s.count)} လုံးမြောက် — ${esc(s.name)} (${esc(s.category)})</h4>
+              <p>${esc(s.detail)}</p>
+              ${s.remedies.length ? `<ul style="margin:8px 0 0;padding-inline-start:20px;">${s.remedies.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// --- Chapter 10: Nakshatra Dika Chakra (နက္ခတ္တ ဒိက စက်) ---
+
+function renderDikaGrid(dk = null) {
+  return `
+    <div class="paduma-grid">
+      ${DIKA_GRID_ORDER.map(zId => {
+        if (zId === 'center') {
+          return `
+            <div class="paduma-cell is-center">
+              <div class="paduma-dir">နက္ခတ္တ ဒိက စက်</div>
+              <div class="paduma-stars">အရပ် ၈ မျက်နှာ<br>၂၈ နက္ခတ်</div>
+            </div>
+          `;
+        }
+        const d = DIKA_DIRECTIONS[zId];
+        const occ = dk ? (dk.byDirection[zId] || []) : [];
+        const cls = [
+          'paduma-cell',
+          d.isWealthZone ? 'is-opposite' : '',
+          occ.length && d.isWealthZone ? 'is-natal' : '',
+        ].filter(Boolean).join(' ');
+        return `
+          <div class="${cls}">
+            <div class="paduma-dir">${esc(d.shortName)}${d.isFastZone ? ' ★' : d.isWealthZone ? ' ☆' : ''}</div>
+            <div class="paduma-stars">${esc(d.starsLabel)}</div>
+            ${occ.length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px;">${occ.map(p => `<span class="pill ${p.dika.isWealthStar ? 'good' : 'neutral'}">${esc(p.symbol)}${esc(p.name)}${p.isBirthDayPlanet ? '(နံ)' : ''}</span>`).join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderDikaBlock(title, dk, instant, isLive = false) {
+  const count = dk.wealthPlanets.length;
+  const statusTone = dk.hasWealthYoga ? 'good' : 'neutral';
+  const summaryHtml = `
+    <article class="entry tone-${statusTone}">
+      <div class="entry-heading">
+        <span class="badge">ချမ်းသာ/ကျော်ကြား နက္ခတ်ဝင် ဂြိုဟ်</span>
+        <h4>${toMM(count)} လုံး (အရှေ့/အနောက်တောင် အမြန် · ${toMM(dk.fastPlanets.length)} လုံး)</h4>
+        ${dk.hasWealthYoga ? '<span class="pill good">၃ လုံးနှင့်အထက် (ထင်ရှား)</span>' : '<span class="pill neutral">၃ လုံးအောက်</span>'}
+      </div>
+      <div class="slot-meta">
+        <div class="slot-meta-row"><span class="slot-meta-label">ချမ်းသာ/ကျော်ကြား ဂြိုဟ်များ</span><span class="slot-meta-val">${dk.wealthPlanets.length ? dk.wealthPlanets.map(p => `${p.symbol}${p.name} (${p.dika.nak28.name} · ${p.dika.dir.shortName})`).join('၊ ') : 'မရှိပါ'}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">အလွယ် (၈) လုံးစနစ် (အနုရာဓ–ဓနသိဒ္ဓိ)</span><span class="slot-meta-val">${toMM(dk.shortcutPlanets.length)} လုံး${dk.shortcutPlanets.length ? ` — ${dk.shortcutPlanets.map(p => `${p.symbol}${p.name}`).join('၊ ')}` : ''}</span></div>
+        ${dk.birthDayPlanet ? `<div class="slot-meta-row"><span class="slot-meta-label">မွေးနံဂြိုဟ်</span><span class="slot-meta-val"><strong>${esc(dk.birthDayPlanet.symbol)} ${esc(dk.birthDayPlanet.name)}</strong> → ${esc(dk.birthDayPlanet.dika.dir.name)} (${esc(dk.birthDayPlanet.dika.nak28.name)})${dk.birthDayPlanet.dika.isWealthStar ? ' ★ ချမ်းသာနက္ခတ်' : ''}</span></div>` : ''}
+      </div>
+    </article>
+  `;
+
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">ဒိက</span> ${esc(title)} · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+      </header>
+      <div class="system-block-body">
+        ${summaryHtml}
+        ${renderDikaGrid(dk)}
+      </div>
+    </section>
+  `;
+}
+
+function runDikaTransit() {
+  const errEl = document.getElementById('dk-tr-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('dk-tr-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('dk-tr-day'),
+        document.getElementById('dk-tr-month'),
+        document.getElementById('dk-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('dk-tr-hour').value),
+        normalizeDigits(document.getElementById('dk-tr-minute').value),
+        normalizeDigits(document.getElementById('dk-tr-second').value),
+        document.getElementById('dk-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const dk = computeDikaChakra(snap, null);
+  document.getElementById('dk-transit-output').innerHTML =
+    renderDikaBlock('ကောဇာ နက္ခတ္တ ဒိက စက်', dk, instant, isLive);
+}
+
+function runDikaNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const birthWeekday = mstParts(birthInstant).weekday;
+  const nDk = computeDikaChakra(computeSnapshot(birthInstant), birthWeekday);
+  const tDk = computeDikaChakra(computeSnapshot(transitInstant), birthWeekday);
+  const titlePrefix = personName ? `${personName} — ` : '';
+  document.getElementById('dk-natal-output').innerHTML =
+    renderDikaBlock(`${titlePrefix}မူလ နက္ခတ္တ ဒိက စက်`, nDk, birthInstant, false) +
+    renderDikaBlock(`${titlePrefix}ကောဇာ နက္ခတ္တ ဒိက စက်`, tDk, transitInstant, isLiveTransit);
+}
+
+function renderDikaRef() {
+  const rows = Object.values(DIKA_DIRECTIONS).map(d => `
+    <tr>
+      <td class="nowrap"><strong>${esc(d.name)}</strong></td>
+      <td>${esc(d.starsLabel)}</td>
+      <td class="nowrap">${d.isFastZone ? '<span class="pill good">အမြန် ချမ်းသာ/ကျော်ကြား</span>' : d.isWealthZone ? '<span class="pill good">ချမ်းသာ/ကျော်ကြား</span>' : d.id === 'northwest' ? '<span class="pill neutral">ဓနသိဒ္ဓိသာ</span>' : '<span class="pill neutral">သာမန်</span>'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('dk-ref-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၈</span> နက္ခတ္တ ဒိက စက် (အမြဲတမ်း ပုံသေ ၈ အရပ်)</h3>
+      </header>
+      <div class="system-block-body">
+        ${renderDikaGrid(null)}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>အရပ်မျက်နှာ</th><th>နက္ခတ် နှင့် ပါဒ်များ</th><th>အဆင့်</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">လမ်းညွှန်</span> ကျမ်းပါ အသုံးပြုပုံ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="notes-list">
+          ${DIKA_NOTES.map(n => `<article class="note-card"><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p></article>`).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// --- Chapter 11: Swarodaya Kulakula Chakra (သရောဒယရဲ့ ကုလာကုလစက်) ---
+
+function kkBadge(cls) {
+  const m = CLASS_META[cls] || CLASS_META.kulakula;
+  return `<span class="pill ${m.tone}">${esc(m.short)}</span>`;
+}
+
+function renderKulakulaBlock(title, kk, instant, isLive = false) {
+  const tripleHtml = kk.tripleMatch
+    ? `<div class="yatra-opportunity" ${kk.tripleMatch.cls === 'akula' ? 'style="border-color:#d8a391;background:#fff1eb;color:#8c341d;"' : ''}>✦ ${esc(kk.tripleMatch.text)}</div>`
+    : '';
+
+  const trioTone = kk.trioCounts.kula > kk.trioCounts.akula ? 'good' : kk.trioCounts.akula > kk.trioCounts.kula ? 'caution' : 'neutral';
+
+  const trioCard = `
+    <article class="entry tone-${trioTone}">
+      <div class="entry-heading">
+        <span class="badge">နက္ခတ် + တိထိ + နေ့ (၃) မျိုး ချိန်ဆချက်</span>
+        <span class="pill good">ကုလ ${toMM(kk.trioCounts.kula)}</span>
+        <span class="pill caution">အကုလ ${toMM(kk.trioCounts.akula)}</span>
+        <span class="pill neutral">ကုလာကုလ ${toMM(kk.trioCounts.kulakula)}</span>
+      </div>
+      <div class="effect-box">${esc(kk.trioVerdict)}</div>
+      <div class="slot-meta">
+        <div class="slot-meta-row"><span class="slot-meta-label">စန်းယှဉ်နက္ခတ် (၂၈)</span><span class="slot-meta-val">${esc(kk.moonNak28.name)} (${toMM(kk.moonNak28.num)}) ${kkBadge(kk.moonCls)}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">တိထိ</span><span class="slot-meta-val">${esc(kk.tithi.paksha)} ${toMM(kk.tithi.tithi15)} ရက် ${kkBadge(kk.tithi.cls)}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">နေ့</span><span class="slot-meta-val">${esc(kk.weekday.name)} ${kkBadge(kk.weekday.cls)}</span></div>
+      </div>
+    </article>
+  `;
+
+  const planetRows = kk.planets.map(p => `
+    <tr>
+      <td class="nowrap"><strong>${esc(p.symbol)} ${esc(p.name)}</strong></td>
+      <td class="nowrap">${esc(p.nak28.name)} (${toMM(p.nak28.num)})</td>
+      <td class="nowrap">${kkBadge(p.planetCls)}</td>
+      <td class="nowrap">${kkBadge(p.starCls)}</td>
+      <td>${esc(p.interaction)}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">ကုလ</span> ${esc(title)} · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+        <span class="pill neutral">ကုလနက္ခတ်ဝင် ${toMM(kk.starCounts.kula)} · အကုလ ${toMM(kk.starCounts.akula)} · ကုလာကုလ ${toMM(kk.starCounts.kulakula)}</span>
+      </header>
+      <div class="system-block-body">
+        ${tripleHtml}
+        ${trioCard}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>ဂြိုဟ်</th><th>စီးနက္ခတ် (၂၈)</th><th>ဂြိုဟ်အမျိုး</th><th>နက္ခတ်အမျိုး</th><th>အကျိုးပေး / သတိပြုချက်</th></tr></thead>
+            <tbody>${planetRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function runKulakulaTransit() {
+  const errEl = document.getElementById('kk-tr-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('kk-tr-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('kk-tr-day'),
+        document.getElementById('kk-tr-month'),
+        document.getElementById('kk-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('kk-tr-hour').value),
+        normalizeDigits(document.getElementById('kk-tr-minute').value),
+        normalizeDigits(document.getElementById('kk-tr-second').value),
+        document.getElementById('kk-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const kk = computeKulakula(snap, instant);
+  document.getElementById('kk-transit-output').innerHTML =
+    renderKulakulaBlock('ကောဇာ / အခါ ကုလာကုလစက်', kk, instant, isLive);
+}
+
+function runKulakulaNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nKk = computeKulakula(computeSnapshot(birthInstant), birthInstant);
+  const tKk = computeKulakula(computeSnapshot(transitInstant), transitInstant);
+  const titlePrefix = personName ? `${personName} — ` : '';
+  document.getElementById('kk-natal-output').innerHTML =
+    renderKulakulaBlock(`${titlePrefix}မူလဇာတာ ကုလာကုလစက်`, nKk, birthInstant, false) +
+    renderKulakulaBlock(`${titlePrefix}ကောဇာ ကုလာကုလစက်`, tKk, transitInstant, isLiveTransit);
+}
+
+function renderKulakulaRef() {
+  document.getElementById('kk-ref-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၈</span> ကုလ · အကုလ · ကုလာကုလ နက္ခတ် (၂၈) လုံး</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">
+          <article class="entry tone-good">
+            <div class="entry-heading"><span class="badge">ကုလနက္ခတ် (၁၁ လုံး)</span><span class="pill good">သုဘ / နဂို</span></div>
+            <div class="ritual-stars-row">${KULA_STARS.map(n => `<span class="ritual-star-chip">${esc(starName28(n))}</span>`).join('')}</div>
+          </article>
+          <article class="entry tone-caution">
+            <div class="entry-heading"><span class="badge goza">အကုလနက္ခတ် (၁၃ လုံး)</span><span class="pill caution">အသုဘ / ယာယီ</span></div>
+            <div class="ritual-stars-row">${AKULA_STARS.map(n => `<span class="ritual-star-chip">${esc(starName28(n))}</span>`).join('')}</div>
+          </article>
+          <article class="entry tone-neutral">
+            <div class="entry-heading"><span class="badge">ကုလာကုလနက္ခတ် (၄ လုံး)</span><span class="pill neutral">စေ့စပ်</span></div>
+            <div class="ritual-stars-row">${KULAKULA_STARS.map(n => `<span class="ritual-star-chip">${esc(starName28(n))}</span>`).join('')}</div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">ဇယား</span> တိထိ နှင့် ဂြိုဟ်/နေ့ အမျိုးအစားများ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>အမျိုးအစား</th><th>တိထိ (လဆန်း/လပြည့်ကျော်)</th><th>ဂြိုဟ် နှင့် နေ့</th></tr></thead>
+            <tbody>
+              <tr><td class="nowrap"><strong>ကုလ</strong></td><td>၄၊ ၈၊ ၁၂၊ ၁၄</td><td>အင်္ဂါ၊ သောကြာ</td></tr>
+              <tr><td class="nowrap"><strong>အကုလ</strong></td><td>၁၊ ၃၊ ၅၊ ၇၊ ၉၊ ၁၁၊ ၁၃၊ ၁၅</td><td>တနင်္ဂနွေ၊ တနင်္လာ၊ ကြာသပတေး၊ စနေ</td></tr>
+              <tr><td class="nowrap"><strong>ကုလာကုလ</strong></td><td>၂၊ ၆၊ ၁၀</td><td>ဗုဒ္ဓဟူး</td></tr>
+              <tr><td class="nowrap"><strong>သဘောဖျက်</strong></td><td>—</td><td>ရာဟု၊ ကိတ်</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">လမ်းညွှန်</span> သရောဒယကျမ်းပါ အသုံးပြုပုံ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="notes-list">
+          ${KULAKULA_NOTES.map(n => `<article class="note-card"><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p></article>`).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -2063,6 +2521,9 @@ function switchView(viewName) {
   if (viewName === 'pabba') runPabbaCalculation();
   if (viewName === 'housenak') runHouseNakshatra();
   if (viewName === 'paduma') runPadumaTransit();
+  if (viewName === 'sunpata') runSunPataTransit();
+  if (viewName === 'dika') runDikaTransit();
+  if (viewName === 'kulakula') runKulakulaTransit();
 }
 
 // --- Init ---
@@ -2569,6 +3030,207 @@ function init() {
   });
   document.getElementById('pd-save-btn').addEventListener('click', () => {
     saveChartFromInputs('pd-name', 'pd-b-day', 'pd-b-month', 'pd-b-year', 'pd-b-hour', 'pd-b-minute', 'pd-b-second', 'pd-b-period', 'pd-natal-error');
+  });
+
+  // Sun Pata & Ravi Yoga controls
+  document.querySelectorAll('[data-sp-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.spTab;
+      document.querySelectorAll('[data-sp-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.spTab === tab));
+      });
+      document.getElementById('sp-panel-transit').hidden = tab !== 'transit';
+      document.getElementById('sp-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('sp-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'transit') runSunPataTransit();
+      if (tab === 'ref') renderSunPataRef();
+    });
+  });
+
+  const spTrMode = document.getElementById('sp-tr-mode');
+  const spTrCustom = document.getElementById('sp-tr-custom');
+  spTrMode.addEventListener('change', () => {
+    spTrCustom.hidden = spTrMode.value !== 'custom';
+    if (spTrMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'sp-tr-day', month: 'sp-tr-month', year: 'sp-tr-year',
+        hour: 'sp-tr-hour', minute: 'sp-tr-minute', second: 'sp-tr-second', period: 'sp-tr-period',
+      });
+    }
+    runSunPataTransit();
+  });
+  document.getElementById('sp-transit-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runSunPataTransit();
+  });
+  document.getElementById('sp-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('sp-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('sp-b-day'),
+        document.getElementById('sp-b-month'),
+        document.getElementById('sp-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('sp-b-hour').value),
+        normalizeDigits(document.getElementById('sp-b-minute').value),
+        normalizeDigits(document.getElementById('sp-b-second').value),
+        document.getElementById('sp-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('sp-t-day'),
+        document.getElementById('sp-t-month'),
+        document.getElementById('sp-t-year'),
+        document.getElementById('sp-t-hour'),
+        document.getElementById('sp-t-minute'),
+        document.getElementById('sp-t-second'),
+        document.getElementById('sp-t-period')
+      );
+      const name = document.getElementById('sp-name').value.trim();
+      runSunPataNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('sp-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('sp-name', 'sp-b-day', 'sp-b-month', 'sp-b-year', 'sp-b-hour', 'sp-b-minute', 'sp-b-second', 'sp-b-period', 'sp-natal-error');
+  });
+
+  // Dika Chakra controls
+  document.querySelectorAll('[data-dk-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.dkTab;
+      document.querySelectorAll('[data-dk-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.dkTab === tab));
+      });
+      document.getElementById('dk-panel-transit').hidden = tab !== 'transit';
+      document.getElementById('dk-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('dk-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'transit') runDikaTransit();
+      if (tab === 'ref') renderDikaRef();
+    });
+  });
+
+  const dkTrMode = document.getElementById('dk-tr-mode');
+  const dkTrCustom = document.getElementById('dk-tr-custom');
+  dkTrMode.addEventListener('change', () => {
+    dkTrCustom.hidden = dkTrMode.value !== 'custom';
+    if (dkTrMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'dk-tr-day', month: 'dk-tr-month', year: 'dk-tr-year',
+        hour: 'dk-tr-hour', minute: 'dk-tr-minute', second: 'dk-tr-second', period: 'dk-tr-period',
+      });
+    }
+    runDikaTransit();
+  });
+  document.getElementById('dk-transit-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runDikaTransit();
+  });
+  document.getElementById('dk-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('dk-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('dk-b-day'),
+        document.getElementById('dk-b-month'),
+        document.getElementById('dk-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('dk-b-hour').value),
+        normalizeDigits(document.getElementById('dk-b-minute').value),
+        normalizeDigits(document.getElementById('dk-b-second').value),
+        document.getElementById('dk-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('dk-t-day'),
+        document.getElementById('dk-t-month'),
+        document.getElementById('dk-t-year'),
+        document.getElementById('dk-t-hour'),
+        document.getElementById('dk-t-minute'),
+        document.getElementById('dk-t-second'),
+        document.getElementById('dk-t-period')
+      );
+      const name = document.getElementById('dk-name').value.trim();
+      runDikaNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('dk-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('dk-name', 'dk-b-day', 'dk-b-month', 'dk-b-year', 'dk-b-hour', 'dk-b-minute', 'dk-b-second', 'dk-b-period', 'dk-natal-error');
+  });
+
+  // Kulakula Chakra controls
+  document.querySelectorAll('[data-kk-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.kkTab;
+      document.querySelectorAll('[data-kk-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.kkTab === tab));
+      });
+      document.getElementById('kk-panel-transit').hidden = tab !== 'transit';
+      document.getElementById('kk-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('kk-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'transit') runKulakulaTransit();
+      if (tab === 'ref') renderKulakulaRef();
+    });
+  });
+
+  const kkTrMode = document.getElementById('kk-tr-mode');
+  const kkTrCustom = document.getElementById('kk-tr-custom');
+  kkTrMode.addEventListener('change', () => {
+    kkTrCustom.hidden = kkTrMode.value !== 'custom';
+    if (kkTrMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'kk-tr-day', month: 'kk-tr-month', year: 'kk-tr-year',
+        hour: 'kk-tr-hour', minute: 'kk-tr-minute', second: 'kk-tr-second', period: 'kk-tr-period',
+      });
+    }
+    runKulakulaTransit();
+  });
+  document.getElementById('kk-transit-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runKulakulaTransit();
+  });
+  document.getElementById('kk-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('kk-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('kk-b-day'),
+        document.getElementById('kk-b-month'),
+        document.getElementById('kk-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('kk-b-hour').value),
+        normalizeDigits(document.getElementById('kk-b-minute').value),
+        normalizeDigits(document.getElementById('kk-b-second').value),
+        document.getElementById('kk-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('kk-t-day'),
+        document.getElementById('kk-t-month'),
+        document.getElementById('kk-t-year'),
+        document.getElementById('kk-t-hour'),
+        document.getElementById('kk-t-minute'),
+        document.getElementById('kk-t-second'),
+        document.getElementById('kk-t-period')
+      );
+      const name = document.getElementById('kk-name').value.trim();
+      runKulakulaNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('kk-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('kk-name', 'kk-b-day', 'kk-b-month', 'kk-b-year', 'kk-b-hour', 'kk-b-minute', 'kk-b-second', 'kk-b-period', 'kk-natal-error');
   });
 
   // Initial route
