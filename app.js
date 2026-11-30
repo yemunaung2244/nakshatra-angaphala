@@ -45,6 +45,12 @@ import {
   computeHouseNakshatra,
 } from './house-nakshatra-data.js';
 import {
+  PADUMA_ZONES,
+  PADUMA_GRID_ORDER,
+  PADUMA_NOTES,
+  findPadumaZone,
+} from './paduma-chakra-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -61,7 +67,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak', 'paduma'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -1135,6 +1141,15 @@ function renderSavedList() {
       document.getElementById('pr-b-second').value = item.second;
       document.getElementById('pr-b-period').value = item.period;
 
+      document.getElementById('pd-name').value = item.name || '';
+      document.getElementById('pd-b-day').value = item.day;
+      document.getElementById('pd-b-month').value = item.month;
+      document.getElementById('pd-b-year').value = item.year;
+      document.getElementById('pd-b-hour').value = item.hour;
+      document.getElementById('pd-b-minute').value = item.minute;
+      document.getElementById('pd-b-second').value = item.second;
+      document.getElementById('pd-b-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
@@ -1147,6 +1162,9 @@ function renderSavedList() {
       } else if (state.view === 'pathirahu') {
         document.querySelector('[data-pr-tab="natal"]').click();
         document.getElementById('pr-natal-form').requestSubmit();
+      } else if (state.view === 'paduma') {
+        document.querySelector('[data-pd-tab="natal"]').click();
+        document.getElementById('pd-natal-form').requestSubmit();
       } else {
         switchView('angaphala');
         switchApTab('natal');
@@ -1857,6 +1875,175 @@ function runHouseNakshatra() {
   document.getElementById('hn-output').innerHTML = activeCard + groupsBlock;
 }
 
+// --- Chapter 8: Paduma Chakra (ပဒုမ္မာစက်) ---
+
+function renderPadumaGrid(transitZoneId = null, natalZoneId = null) {
+  const oppTransit = transitZoneId ? PADUMA_ZONES[transitZoneId]?.oppositeId : null;
+  const oppNatal = natalZoneId ? PADUMA_ZONES[natalZoneId]?.oppositeId : null;
+
+  return `
+    <div class="paduma-grid">
+      ${PADUMA_GRID_ORDER.map(zId => {
+        const z = PADUMA_ZONES[zId];
+        const isTr = zId === transitZoneId;
+        const isNt = zId === natalZoneId;
+        const isOpp = !isTr && !isNt && (zId === oppTransit || zId === oppNatal);
+        const cls = [
+          'paduma-cell',
+          zId === 'center' ? 'is-center' : '',
+          isTr ? 'is-transit' : '',
+          isNt ? 'is-natal' : '',
+          isOpp ? 'is-opposite' : '',
+        ].filter(Boolean).join(' ');
+        const tags = [];
+        if (isTr) tags.push('<span class="pill caution">ကောဇာစနေ</span>');
+        if (isNt) tags.push('<span class="pill neutral">မူလစနေ</span>');
+        if (!isTr && !isNt && zId === oppTransit && zId !== 'center') tags.push('<span class="pill good">ကောဇာ သမသတ်</span>');
+        if (!isTr && !isNt && zId === oppNatal && zId !== 'center' && oppNatal !== oppTransit) tags.push('<span class="pill good">မူလ သမသတ်</span>');
+        return `
+          <div class="${cls}">
+            <div class="paduma-dir">${esc(z.shortName)}</div>
+            <div class="paduma-stars">${z.stars.map(i => esc(NAKSHATRAS[i])).join(' · ')}</div>
+            ${tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px;">${tags.join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderPadumaCard(label, pd, win = null) {
+  const z = pd.zone;
+  const opp = pd.opposite;
+  return `
+    <article class="entry tone-caution">
+      <div class="entry-heading">
+        <span class="badge goza">${esc(label)}</span>
+        <h4>${esc(pd.nakName)} → ${esc(z.name)}</h4>
+      </div>
+      ${z.centerNote ? `<div class="effect-box">${esc(z.centerNote)}</div>` : ''}
+      <div class="slot-meta">
+        <div class="slot-meta-row"><span class="slot-meta-label">ရှောင်ရန် / ကျောပေးရန် အရပ်</span><span class="slot-meta-val"><strong>${esc(z.name)}</strong> (ဤအရပ်ကို ကျောပေးထားပါ)</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">သမသတ် (တိုင်ပင်/ယတြာ/အလှူ)</span><span class="slot-meta-val"><strong>${esc(opp.name)}</strong> — ${esc(opp.counselGroup)}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">စနေရှိရာအရပ် (တိုင်ပင်ရန် သတိပြု)</span><span class="slot-meta-val">${esc(z.counselGroup)}</span></div>
+        <div class="slot-meta-row"><span class="slot-meta-label">ယတြာပြုလုပ်ရန် နေရာ</span><span class="slot-meta-val">${esc(z.yatraPlace)}</span></div>
+        ${win?.entry ? `<div class="slot-meta-row"><span class="slot-meta-label">စနေစီးနက္ခတ် ဝင်–ထွက် (MST)</span><span class="slot-meta-val">${esc(formatRange(win.entry, win.exit))}</span></div>` : ''}
+      </div>
+    </article>
+  `;
+}
+
+function runPadumaTransit() {
+  const errEl = document.getElementById('pd-tr-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('pd-tr-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('pd-tr-day'),
+        document.getElementById('pd-tr-month'),
+        document.getElementById('pd-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('pd-tr-hour').value),
+        normalizeDigits(document.getElementById('pd-tr-minute').value),
+        normalizeDigits(document.getElementById('pd-tr-second').value),
+        document.getElementById('pd-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const sat = snap.planets.find(p => p.id === 'saturn');
+  const satWin = findPlanetNakshatraWindow('saturn', instant);
+  const pd = findPadumaZone(sat.nakIndex);
+
+  document.getElementById('pd-transit-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">စနေ</span> ကောဇာ ပဒုမ္မာစက် · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+      </header>
+      <div class="system-block-body">
+        ${renderPadumaCard('ကောဇာစနေ', pd, satWin)}
+        ${renderPadumaGrid(pd.zone.id, null)}
+      </div>
+    </section>
+  `;
+}
+
+function runPadumaNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nSat = computeSnapshot(birthInstant).planets.find(p => p.id === 'saturn');
+  const tSat = computeSnapshot(transitInstant).planets.find(p => p.id === 'saturn');
+  const tSatWin = findPlanetNakshatraWindow('saturn', transitInstant);
+  const nPd = findPadumaZone(nSat.nakIndex);
+  const tPd = findPadumaZone(tSat.nakIndex);
+
+  const titlePrefix = personName ? `${personName} — ` : '';
+  const isConflict = tPd.zone.id === nPd.opposite.id && nPd.zone.id !== 'center';
+  const conflictBanner = isConflict
+    ? `<div class="yatra-opportunity" style="border-color:#d8a391;background:#fff1eb;color:#8c341d;">⚠ ယခု ကောဇာစနေ (${esc(tPd.zone.shortName)}) သည် မူလစနေ၏ သမသတ်အရပ် (${esc(nPd.opposite.shortName)} — ${esc(nPd.opposite.counselGroup)}) တွင် ရောက်နေသဖြင့် ထိုသူများနှင့် တိုင်ပင်ဆုံးဖြတ်ရာတွင် အထူးသတိပြုပါ။</div>`
+    : '';
+
+  document.getElementById('pd-natal-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">စနေ</span> ${esc(titlePrefix)}မူလ + ကောဇာ ပဒုမ္မာစက်</h3>
+      </header>
+      <div class="system-block-body">
+        ${conflictBanner}
+        <div class="anga-grid">
+          ${renderPadumaCard('မူလစနေ', nPd)}
+          ${renderPadumaCard(`ကောဇာစနေ${isLiveTransit ? ' (လက်ရှိ)' : ''}`, tPd, tSatWin)}
+        </div>
+        ${renderPadumaGrid(tPd.zone.id, nPd.zone.id)}
+      </div>
+    </section>
+  `;
+}
+
+function renderPadumaRef() {
+  const rows = Object.values(PADUMA_ZONES).map(z => `
+    <tr>
+      <td class="nowrap"><strong>${esc(z.name)}</strong></td>
+      <td>${z.stars.map(i => esc(NAKSHATRAS[i])).join('၊ ')}</td>
+      <td class="nowrap">${esc(PADUMA_ZONES[z.oppositeId].shortName)}</td>
+      <td>${esc(z.counselGroup)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('pd-ref-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၉</span> ပဒုမ္မာစက် (အမြဲတမ်း ပုံသေ ၉ ကွက်)</h3>
+      </header>
+      <div class="system-block-body">
+        ${renderPadumaGrid(null, null)}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>အရပ်မျက်နှာ</th><th>နက္ခတ် (၃) လုံး</th><th>သမသတ်</th><th>တိုင်ပင်/ယတြာ/အလှူ ပုဂ္ဂိုလ်</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">လမ်းညွှန်</span> ကျမ်းပါ အသုံးပြုပုံ နှင့် ယတြာလမ်းညွှန်</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="notes-list">
+          ${PADUMA_NOTES.map(n => `<article class="note-card"><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p></article>`).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1875,6 +2062,7 @@ function switchView(viewName) {
   if (viewName === 'pathirahu') runPathiRahuTransit();
   if (viewName === 'pabba') runPabbaCalculation();
   if (viewName === 'housenak') runHouseNakshatra();
+  if (viewName === 'paduma') runPadumaTransit();
 }
 
 // --- Init ---
@@ -2314,6 +2502,73 @@ function init() {
   document.getElementById('hn-form').addEventListener('submit', e => {
     e.preventDefault();
     runHouseNakshatra();
+  });
+
+  // Paduma Chakra controls
+  document.querySelectorAll('[data-pd-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.pdTab;
+      document.querySelectorAll('[data-pd-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.pdTab === tab));
+      });
+      document.getElementById('pd-panel-transit').hidden = tab !== 'transit';
+      document.getElementById('pd-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('pd-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'transit') runPadumaTransit();
+      if (tab === 'ref') renderPadumaRef();
+    });
+  });
+
+  const pdTrMode = document.getElementById('pd-tr-mode');
+  const pdTrCustom = document.getElementById('pd-tr-custom');
+  pdTrMode.addEventListener('change', () => {
+    pdTrCustom.hidden = pdTrMode.value !== 'custom';
+    if (pdTrMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'pd-tr-day', month: 'pd-tr-month', year: 'pd-tr-year',
+        hour: 'pd-tr-hour', minute: 'pd-tr-minute', second: 'pd-tr-second', period: 'pd-tr-period',
+      });
+    }
+    runPadumaTransit();
+  });
+  document.getElementById('pd-transit-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runPadumaTransit();
+  });
+  document.getElementById('pd-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('pd-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('pd-b-day'),
+        document.getElementById('pd-b-month'),
+        document.getElementById('pd-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('pd-b-hour').value),
+        normalizeDigits(document.getElementById('pd-b-minute').value),
+        normalizeDigits(document.getElementById('pd-b-second').value),
+        document.getElementById('pd-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('pd-t-day'),
+        document.getElementById('pd-t-month'),
+        document.getElementById('pd-t-year'),
+        document.getElementById('pd-t-hour'),
+        document.getElementById('pd-t-minute'),
+        document.getElementById('pd-t-second'),
+        document.getElementById('pd-t-period')
+      );
+      const name = document.getElementById('pd-name').value.trim();
+      runPadumaNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('pd-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('pd-name', 'pd-b-day', 'pd-b-month', 'pd-b-year', 'pd-b-hour', 'pd-b-minute', 'pd-b-second', 'pd-b-period', 'pd-natal-error');
   });
 
   // Initial route
