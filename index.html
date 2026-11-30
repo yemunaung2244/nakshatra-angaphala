@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dff3ff">
   <title>နက္ခတ္တ</title>
-  <link rel="stylesheet" href="style.css?v=anga-14">
-  <script type="module" src="app.js?v=anga-14"></script>
+  <link rel="stylesheet" href="style.css?v=anga-15">
+  <script type="module" src="app.js?v=anga-15"></script>
 </head>
 <body>
   <header class="top">
@@ -34,6 +34,7 @@
         <button type="button" class="home-choice" data-view="sunpata">ရှာမပြီးသေးသော နက္ခတ်များ</button>
         <button type="button" class="home-choice" data-view="dika">နက္ခတ္တ ဒိက စက်</button>
         <button type="button" class="home-choice" data-view="kulakula">သရောဒယရဲ့ ကုလာကုလစက်</button>
+        <button type="button" class="home-choice" data-view="janma6upa">ဇနမ ခြောက်ပါးနှင့် ဥပဂြဟ</button>
       </nav>
     </section>
 
@@ -1159,6 +1160,139 @@
 
       <div id="kk-panel-ref" hidden>
         <div id="kk-ref-output"></div>
+      </div>
+    </section>
+    <!-- CHAPTER 12: 6 JANMA NAKSHATRAS & UPAGRAHAS (ဇနမ ခြောက်ပါးနှင့် ဥပဂြဟများ) -->
+    <section id="view-janma6upa" hidden>
+      <div class="back-home-bar">
+        <button type="button" class="save-chart-link" data-view="home">← ပင်မစာမျက်နှာ</button>
+      </div>
+
+      <nav class="mode-tabs" aria-label="ဇနမ ခြောက်ပါးနှင့် ဥပဂြဟများ">
+        <button type="button" data-j6-tab="quick" aria-pressed="true">နက္ခတ်ရွေး (ကောဇာ)</button>
+        <button type="button" data-j6-tab="natal" aria-pressed="false">မူလ + ကောဇာ</button>
+        <button type="button" data-j6-tab="ref" aria-pressed="false">အဟော ၄၈ ချက်</button>
+      </nav>
+
+      <div id="j6-panel-quick">
+        <form id="j6-quick-form" class="panel controls">
+          <div class="form-two-col">
+            <label class="field">ဇနမနက္ခတ်
+              <select id="j6-nak-select"></select>
+            </label>
+            <label class="field">ကောဇာ အချိန်
+              <select id="j6-tr-mode">
+                <option value="live">လက်ရှိအချိန်</option>
+                <option value="custom">ရက်စွဲရွေးရန်</option>
+              </select>
+            </label>
+          </div>
+          <div id="j6-tr-custom" hidden>
+            <div class="form-two-col">
+              <fieldset class="janma-parts">
+                <legend>ကောဇာ ရက်စွဲ</legend>
+                <label>ရက်<input id="j6-tr-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
+                <label>လ<input id="j6-tr-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
+                <label>နှစ်<input id="j6-tr-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
+              </fieldset>
+              <fieldset class="janma-parts">
+                <legend>ကောဇာ အချိန်</legend>
+                <label>နာရီ<input id="j6-tr-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
+                <label>မိနစ်<input id="j6-tr-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+                <label>စက္ကန့်<input id="j6-tr-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+                <label>AM/PM
+                  <select id="j6-tr-period">
+                    <option value="AM">AM</option>
+                    <option value="PM">PM</option>
+                  </select>
+                </label>
+              </fieldset>
+            </div>
+            <div class="wish-actions" style="margin-top:10px;">
+              <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            </div>
+          </div>
+          <p id="j6-tr-error" class="error-msg" role="status"></p>
+        </form>
+        <div id="j6-quick-output" aria-live="polite"></div>
+      </div>
+
+      <div id="j6-panel-natal" hidden>
+        <form id="j6-natal-form" class="panel controls">
+          <label class="field">အမည်
+            <input id="j6-name" type="text" maxlength="80" placeholder="အမည်">
+          </label>
+          <div class="form-two-col">
+            <fieldset class="janma-parts">
+              <legend>မွေးသက္ကရာဇ်</legend>
+              <label>ရက်<input id="j6-b-day" type="text" inputmode="numeric" maxlength="2" required placeholder="DD"></label>
+              <label>လ<input id="j6-b-month" type="text" inputmode="numeric" maxlength="2" required placeholder="MM"></label>
+              <label>နှစ်<input id="j6-b-year" type="text" inputmode="numeric" maxlength="4" required placeholder="YYYY"></label>
+            </fieldset>
+            <fieldset class="janma-parts">
+              <legend>မွေးချိန်</legend>
+              <label>နာရီ<input id="j6-b-hour" type="text" inputmode="numeric" maxlength="2" required placeholder="၁-၁၂"></label>
+              <label>မိနစ်<input id="j6-b-minute" type="text" inputmode="numeric" maxlength="2" required placeholder="၀၀-၅၉"></label>
+              <label>စက္ကန့်<input id="j6-b-second" type="text" inputmode="numeric" maxlength="2" value="00" placeholder="၀၀-၅၉"></label>
+              <label>AM/PM
+                <select id="j6-b-period" required>
+                  <option value="">ရွေးပါ</option>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <div class="form-two-col">
+            <fieldset class="janma-parts">
+              <legend>ကောဇာ ရက်စွဲ</legend>
+              <label>ရက်<input id="j6-t-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD"></label>
+              <label>လ<input id="j6-t-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM"></label>
+              <label>နှစ်<input id="j6-t-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"></label>
+            </fieldset>
+            <fieldset class="janma-parts">
+              <legend>ကောဇာ အချိန်</legend>
+              <label>နာရီ<input id="j6-t-hour" type="text" inputmode="numeric" maxlength="2" placeholder="၁-၁၂"></label>
+              <label>မိနစ်<input id="j6-t-minute" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+              <label>စက္ကန့်<input id="j6-t-second" type="text" inputmode="numeric" maxlength="2" placeholder="၀၀-၅၉"></label>
+              <label>AM/PM
+                <select id="j6-t-period">
+                  <option value="">ယခု</option>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <div class="wish-actions">
+            <button class="janma-submit" type="submit"><span aria-hidden="true">✦</span> တွက်မည်</button>
+            <button class="akha-edit" type="button" id="j6-save-btn">သိမ်းမည်</button>
+          </div>
+          <p id="j6-natal-error" class="error-msg" role="status"></p>
+        </form>
+        <div id="j6-natal-output" aria-live="polite"></div>
+      </div>
+
+      <div id="j6-panel-ref" hidden>
+        <div class="panel controls">
+          <div class="catalog-controls" style="margin-bottom:0;">
+            <label class="field">ဇနမ ခြောက်ပါး
+              <select id="j6-ref-role">
+                <option value="all">အားလုံး (၄၈ ချက်)</option>
+                <option value="janma">ဇနမနက္ခတ် (၁)</option>
+                <option value="kamma">ကမ္မနက္ခတ် (၁၀)</option>
+                <option value="sanghatika">သံဃာဋိကနက္ခတ် (၁၆)</option>
+                <option value="samudaya">သာမုဒါယနက္ခတ် (၁၈)</option>
+                <option value="adhana">အာဓါနနက္ခတ် (၁၉)</option>
+                <option value="vinasaka">ဝိနာသကနက္ခတ် (၂၃)</option>
+              </select>
+            </label>
+            <label class="field">ရှာဖွေရန်
+              <input type="search" id="j6-ref-search" placeholder="ရှာဖွေရန်">
+            </label>
+          </div>
+        </div>
+        <div id="j6-ref-output"></div>
       </div>
     </section>
   </main>

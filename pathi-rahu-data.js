@@ -123,6 +123,8 @@ export function siderealToNak28(lon) {
   return idx27 <= 20 ? NAKSHATRAS_28[idx27] : NAKSHATRAS_28[idx27 + 1];
 }
 
+export const nakshatra28FromLon = siderealToNak28;
+
 export function computePathiRahu(snapshot) {
   const planets28 = snapshot.planets.map(p => {
     const nak28 = siderealToNak28(p.lon);

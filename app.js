@@ -70,6 +70,15 @@ import {
   starName28,
 } from './kulakula-data.js';
 import {
+  JANMA6_INTRO,
+  JANMA6_ROLES,
+  UPAGRAHA_LIST,
+  UPA_27_RULES,
+  UPA_28_RULES,
+  JANMA6_UPA_READINGS,
+  evaluateJanma6Upagraha,
+} from './janma6-upagraha-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -86,7 +95,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak', 'paduma', 'sunpata', 'dika', 'kulakula'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu', 'pabba', 'housenak', 'paduma', 'sunpata', 'dika', 'kulakula', 'janma6upa'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -1196,6 +1205,15 @@ function renderSavedList() {
       document.getElementById('kk-b-second').value = item.second;
       document.getElementById('kk-b-period').value = item.period;
 
+      document.getElementById('j6-name').value = item.name || '';
+      document.getElementById('j6-b-day').value = item.day;
+      document.getElementById('j6-b-month').value = item.month;
+      document.getElementById('j6-b-year').value = item.year;
+      document.getElementById('j6-b-hour').value = item.hour;
+      document.getElementById('j6-b-minute').value = item.minute;
+      document.getElementById('j6-b-second').value = item.second;
+      document.getElementById('j6-b-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
@@ -1220,6 +1238,9 @@ function renderSavedList() {
       } else if (state.view === 'kulakula') {
         document.querySelector('[data-kk-tab="natal"]').click();
         document.getElementById('kk-natal-form').requestSubmit();
+      } else if (state.view === 'janma6upa') {
+        document.querySelector('[data-j6-tab="natal"]').click();
+        document.getElementById('j6-natal-form').requestSubmit();
       } else {
         switchView('angaphala');
         switchApTab('natal');
@@ -2502,6 +2523,220 @@ function renderKulakulaRef() {
   `;
 }
 
+// --- Chapter 12: 6 Janma Nakshatras & Upagrahas (27 & 28) ---
+
+function renderJanma6MethodCards(methodLabel, sunName, items) {
+  const hits = items.filter(it => it.readings.length > 0);
+  const summaryRows = items.map(it => {
+    const upaCell = it.rule
+      ? `<strong>${esc(it.rule.label)}</strong>`
+      : `— (${toMM(it.countFromSun)} လုံးမြောက်)`;
+    const occCell = it.occupants.length
+      ? it.occupants.map(o => `${o.symbol}${o.name}`).join(' · ')
+      : '—';
+    return `
+      <tr ${it.rule ? 'aria-current="time"' : ''}>
+        <td class="nowrap"><strong>${esc(it.name)}</strong> (${toMM(it.ordinal)})</td>
+        <td class="nowrap">${esc(it.name27)}</td>
+        <td>${upaCell}</td>
+        <td class="nowrap">${esc(occCell)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const hitCardsHtml = hits.length
+    ? hits.map(it => it.readings.map(r => `
+        <article class="entry tone-${r.tone}">
+          <div class="entry-heading">
+            <span class="badge ${r.tone === 'caution' ? 'goza' : ''}">${esc(it.name)} (${esc(it.name27)})</span>
+            <h4>${esc(r.upaName)} သင့်သည် (${toMM(it.countFromSun)} လုံးမြောက်)</h4>
+            ${tonePillHtml(r.tone, 'သာမန်')}
+          </div>
+          ${it.specialMoonHit ? '<div class="yatra-opportunity">✦ ယခု ဇနမနက္ခတ်ပေါ် ကောဇာစန်း စီးနေချိန်ဖြစ်၍ ထီပေါက်ခြင်း၊ ငွေရခြင်း အခွင့်ကောင်း ရှိနေပါသည်။</div>' : ''}
+          <div class="effect-box">${esc(r.text)}</div>
+          ${it.occupants.length ? `<p class="hint">ဤနက္ခတ်ပေါ် စီးနေသောဂြိုဟ်: ${it.occupants.map(o => `${o.symbol}${o.name}`).join(' · ')}</p>` : ''}
+        </article>
+      `).join('')).join('')
+    : '<p class="hint">ဤမူအရ ဇနမခြောက်ပါးတွင် ဥပဂြဟသင့်ခြင်း မရှိပါ။</p>';
+
+  return `
+    <div style="margin-bottom:14px;">
+      <div class="anga-ver-head" style="margin-bottom:8px;">
+        <strong>${esc(methodLabel)} (နေ · ${esc(sunName)})</strong>
+        <span class="pill ${hits.length ? 'caution' : 'good'}">${hits.length ? `${toMM(hits.length)} ပါး သင့်နေသည်` : 'ဥပဂြဟ ကင်းသည်'}</span>
+      </div>
+      <div class="anga-grid" style="margin-bottom:12px;">
+        ${hitCardsHtml}
+      </div>
+      <details class="sub-details">
+        <summary>${esc(methodLabel)} — ဇနမခြောက်ပါး ဇယားအပြည့်အစုံ</summary>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>ဇနမ ခြောက်ပါး</th><th>နက္ခတ်</th><th>ဥပဂြဟ (${esc(methodLabel)})</th><th>စီးနေသောဂြိုဟ်</th></tr></thead>
+            <tbody>${summaryRows}</tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  `;
+}
+
+function renderJanma6DualSection(title, evalRes, instant, isLive = false, sunWin = null) {
+  const winHtml = sunWin?.entry
+    ? `<div class="slot-meta" style="margin-bottom:12px;"><div class="slot-meta-row"><span class="slot-meta-label">ကောဇာနေစီးနက္ခတ် ဝင်–ထွက် (MST)</span><span class="slot-meta-val">${esc(formatRange(sunWin.entry, sunWin.exit))}</span></div></div>`
+    : '';
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၆</span> ${esc(title)} · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+      </header>
+      <div class="system-block-body">
+        ${winHtml}
+        ${renderJanma6MethodCards('ဥပဂြဟ (၂၇) လုံးမူ', evalRes.sun27Name, evalRes.hits27)}
+        ${renderJanma6MethodCards('ဥပဂြဟ (၂၈) လုံးမူ', evalRes.sun28Name, evalRes.hits28)}
+      </div>
+    </section>
+  `;
+}
+
+function runJanma6Quick() {
+  const errEl = document.getElementById('j6-tr-error');
+  errEl.textContent = '';
+  const janmaIdx = Number(document.getElementById('j6-nak-select').value);
+  let instant = new Date();
+  let isLive = true;
+  if (document.getElementById('j6-tr-mode').value === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('j6-tr-day'),
+        document.getElementById('j6-tr-month'),
+        document.getElementById('j6-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('j6-tr-hour').value),
+        normalizeDigits(document.getElementById('j6-tr-minute').value),
+        normalizeDigits(document.getElementById('j6-tr-second').value),
+        document.getElementById('j6-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const sunWin = findPlanetNakshatraWindow('sun', instant);
+  const evalRes = evaluateJanma6Upagraha(janmaIdx, snap, snap.planets);
+
+  const overviewHtml = `
+    <section class="overview-card">
+      <div class="overview-top">
+        <div>
+          <p class="eyebrow">ဇနမ ခြောက်ပါး · ဥပဂြဟ ၂၇ လုံးမူ နှင့် ၂၈ လုံးမူ</p>
+          <h2>ဇနမနက္ခတ် · ${esc(NAKSHATRAS[janmaIdx])}</h2>
+        </div>
+      </div>
+      <div class="basis-chips">
+        ${evalRes.janma6.map(j => `<span class="basis-chip"><strong>${esc(j.short)} (${toMM(j.ordinal)}):</strong> ${esc(j.name27)}</span>`).join('')}
+      </div>
+    </section>
+  `;
+
+  document.getElementById('j6-quick-output').innerHTML =
+    overviewHtml +
+    renderJanma6DualSection('ကောဇာနေ → ဇနမခြောက်ပါး ဥပဂြဟ', evalRes, instant, isLive, sunWin);
+}
+
+function runJanma6Natal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nSnap = computeSnapshot(birthInstant);
+  const tSnap = computeSnapshot(transitInstant);
+  const janmaIdx = nSnap.moon.nakIndex;
+  const sunWin = findPlanetNakshatraWindow('sun', transitInstant);
+
+  const tEval = evaluateJanma6Upagraha(janmaIdx, tSnap, tSnap.planets);
+  const nEval = evaluateJanma6Upagraha(janmaIdx, nSnap, nSnap.planets);
+
+  const titlePrefix = personName ? `${personName} — ` : '';
+  const overviewHtml = `
+    <section class="overview-card">
+      <div class="overview-top">
+        <div>
+          <p class="eyebrow">${esc(titlePrefix)}ဇနမ ခြောက်ပါးနှင့် ဥပဂြဟများ</p>
+          <h2>ဇနမနက္ခတ် · ${esc(nSnap.moon.nakName)} (${toMM(nSnap.moon.pada)} ပါဒ်)</h2>
+        </div>
+      </div>
+      <div class="basis-chips">
+        ${tEval.janma6.map(j => `<span class="basis-chip"><strong>${esc(j.short)} (${toMM(j.ordinal)}):</strong> ${esc(j.name27)}</span>`).join('')}
+      </div>
+    </section>
+  `;
+
+  document.getElementById('j6-natal-output').innerHTML =
+    overviewHtml +
+    renderJanma6DualSection('ကောဇာနေ → ဇနမခြောက်ပါး ဥပဂြဟ', tEval, transitInstant, isLiveTransit, sunWin) +
+    renderJanma6DualSection('မူလနေ → ဇနမခြောက်ပါး ဥပဂြဟ', nEval, birthInstant, false, null);
+}
+
+function renderJanma6Ref() {
+  const roleFilter = document.getElementById('j6-ref-role').value;
+  const q = document.getElementById('j6-ref-search').value.trim().toLowerCase();
+  const roles = roleFilter === 'all' ? JANMA6_ROLES : JANMA6_ROLES.filter(r => r.id === roleFilter);
+
+  const blocks = roles.map(role => {
+    const rows = UPAGRAHA_LIST.map(u => {
+      const entry = JANMA6_UPA_READINGS[role.id][u.id];
+      if (q && !`${role.name} ${u.name} ${entry.text}`.toLowerCase().includes(q)) return '';
+      return `
+        <tr>
+          <td class="nowrap"><strong>${esc(u.name)}</strong></td>
+          <td>${esc(entry.text)}</td>
+          <td class="nowrap">${tonePillHtml(entry.tone, 'သာမန်')}</td>
+        </tr>
+      `;
+    }).filter(Boolean).join('');
+    if (!rows) return '';
+    return `
+      <section class="system-block">
+        <header class="system-block-header">
+          <h3><span class="system-num">${toMM(role.ordinal)}</span> ${esc(role.name)} (${toMM(role.ordinal)} လုံးမြောက်)</h3>
+        </header>
+        <div class="system-block-body">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>ဥပဂြဟ</th><th>အဟော</th><th>အခြေအနေ</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    `;
+  }).filter(Boolean).join('');
+
+  const rulesHtml = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">မူ ၂</span> ဥပဂြဟ ၂၇ လုံးမူ နှင့် ၂၈ လုံးမူ ရေတွက်ပုံ</h3>
+      </header>
+      <div class="system-block-body">
+        <p class="hint" style="margin-bottom:10px;">${esc(JANMA6_INTRO)}</p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>ဥပဂြဟမူ</th><th>နေစီးနက္ခတ်မှ ရေတွက်သော အမှတ်များ</th></tr></thead>
+            <tbody>
+              <tr><td class="nowrap"><strong>၂၇ လုံးမူ</strong></td><td>${UPA_27_RULES.map(r => esc(r.label)).join(' · ')}</td></tr>
+              <tr><td class="nowrap"><strong>၂၈ လုံးမူ (အဘိဇိပါ)</strong></td><td>${UPA_28_RULES.map(r => esc(r.label)).join(' · ')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('j6-ref-output').innerHTML =
+    (blocks || '<p class="hint">ရှာဖွေမှုနှင့် ကိုက်ညီသော အဟော မတွေ့ပါ။</p>') + rulesHtml;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -2524,6 +2759,7 @@ function switchView(viewName) {
   if (viewName === 'sunpata') runSunPataTransit();
   if (viewName === 'dika') runDikaTransit();
   if (viewName === 'kulakula') runKulakulaTransit();
+  if (viewName === 'janma6upa') runJanma6Quick();
 }
 
 // --- Init ---
@@ -3232,6 +3468,85 @@ function init() {
   document.getElementById('kk-save-btn').addEventListener('click', () => {
     saveChartFromInputs('kk-name', 'kk-b-day', 'kk-b-month', 'kk-b-year', 'kk-b-hour', 'kk-b-minute', 'kk-b-second', 'kk-b-period', 'kk-natal-error');
   });
+
+  // Janma 6 & Upagraha (27 & 28) controls
+  const j6Select = document.getElementById('j6-nak-select');
+  j6Select.innerHTML = nakOptions;
+  if (savedQuickNak != null && Number(savedQuickNak) >= 0 && Number(savedQuickNak) < 27) {
+    j6Select.value = savedQuickNak;
+  }
+  j6Select.addEventListener('change', () => {
+    localStorage.setItem(QUICK_NAK_KEY, j6Select.value);
+    runJanma6Quick();
+  });
+
+  document.querySelectorAll('[data-j6-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.j6Tab;
+      document.querySelectorAll('[data-j6-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.j6Tab === tab));
+      });
+      document.getElementById('j6-panel-quick').hidden = tab !== 'quick';
+      document.getElementById('j6-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('j6-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'quick') runJanma6Quick();
+      if (tab === 'ref') renderJanma6Ref();
+    });
+  });
+
+  const j6TrMode = document.getElementById('j6-tr-mode');
+  const j6TrCustom = document.getElementById('j6-tr-custom');
+  j6TrMode.addEventListener('change', () => {
+    j6TrCustom.hidden = j6TrMode.value !== 'custom';
+    if (j6TrMode.value === 'custom') {
+      fillInputsWithInstant(new Date(), {
+        day: 'j6-tr-day', month: 'j6-tr-month', year: 'j6-tr-year',
+        hour: 'j6-tr-hour', minute: 'j6-tr-minute', second: 'j6-tr-second', period: 'j6-tr-period',
+      });
+    }
+    runJanma6Quick();
+  });
+  document.getElementById('j6-quick-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runJanma6Quick();
+  });
+  document.getElementById('j6-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('j6-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('j6-b-day'),
+        document.getElementById('j6-b-month'),
+        document.getElementById('j6-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('j6-b-hour').value),
+        normalizeDigits(document.getElementById('j6-b-minute').value),
+        normalizeDigits(document.getElementById('j6-b-second').value),
+        document.getElementById('j6-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('j6-t-day'),
+        document.getElementById('j6-t-month'),
+        document.getElementById('j6-t-year'),
+        document.getElementById('j6-t-hour'),
+        document.getElementById('j6-t-minute'),
+        document.getElementById('j6-t-second'),
+        document.getElementById('j6-t-period')
+      );
+      const name = document.getElementById('j6-name').value.trim();
+      runJanma6Natal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('j6-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('j6-name', 'j6-b-day', 'j6-b-month', 'j6-b-year', 'j6-b-hour', 'j6-b-minute', 'j6-b-second', 'j6-b-period', 'j6-natal-error');
+  });
+  document.getElementById('j6-ref-role').addEventListener('change', renderJanma6Ref);
+  document.getElementById('j6-ref-search').addEventListener('input', renderJanma6Ref);
 
   // Initial route
   const hash = window.location.hash.replace('#', '');
