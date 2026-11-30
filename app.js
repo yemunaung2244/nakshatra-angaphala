@@ -22,6 +22,14 @@ import {
   computeSaturnNakshatra,
 } from './saturn-nakshatra-data.js';
 import {
+  NAKSHATRAS_28,
+  PATHI_GROUPS,
+  PATHI_GROUP_ORDER,
+  PATHI_METHOD2,
+  PATHI_NOTES,
+  computePathiRahu,
+} from './pathi-rahu-data.js';
+import {
   toMM,
   formatDMS,
   mstParts,
@@ -38,7 +46,7 @@ import {
 
 const STORAGE_KEY = 'minastro_nakshatra_angaphala_saved_v1';
 const QUICK_NAK_KEY = 'minastro_nakshatra_angaphala_quick_nak';
-const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak'];
+const ALL_VIEWS = ['home', 'angaphala', 'moonplanets', 'marsnak', 'saturnnak', 'pathirahu'];
 const AP_TABS = ['natal', 'quick', 'cycle27', 'ref'];
 
 const state = {
@@ -48,6 +56,8 @@ const state = {
   mnTrCustomInstant: null,
   snTrMode: 'live',
   snTrCustomInstant: null,
+  prTrMode: 'live',
+  prTrCustomInstant: null,
   transitFilter: 'all',
   versionMode: 'both',
   quickMode: 'live',
@@ -1101,6 +1111,15 @@ function renderSavedList() {
       document.getElementById('sn-b-second').value = item.second;
       document.getElementById('sn-b-period').value = item.period;
 
+      document.getElementById('pr-name').value = item.name || '';
+      document.getElementById('pr-b-day').value = item.day;
+      document.getElementById('pr-b-month').value = item.month;
+      document.getElementById('pr-b-year').value = item.year;
+      document.getElementById('pr-b-hour').value = item.hour;
+      document.getElementById('pr-b-minute').value = item.minute;
+      document.getElementById('pr-b-second').value = item.second;
+      document.getElementById('pr-b-period').value = item.period;
+
       document.getElementById('saved-dialog').close();
       if (state.view === 'moonplanets') {
         document.getElementById('mp-form').requestSubmit();
@@ -1110,6 +1129,9 @@ function renderSavedList() {
       } else if (state.view === 'saturnnak') {
         document.querySelector('[data-sn-tab="natal"]').click();
         document.getElementById('sn-natal-form').requestSubmit();
+      } else if (state.view === 'pathirahu') {
+        document.querySelector('[data-pr-tab="natal"]').click();
+        document.getElementById('pr-natal-form').requestSubmit();
       } else {
         switchView('angaphala');
         switchApTab('natal');
@@ -1409,6 +1431,201 @@ function runSaturnNakNatal(birthInstant, transitInstant, personName, isLiveTrans
     renderSaturnNakGroupsBlock('ကောဇာစနေစီး နက္ခတ် (၈) အုပ်စု', resTransit);
 }
 
+// --- Chapter 5: Pathi Rahu Chakra (ပထိ ရာဟုစက်) ---
+
+function renderPathiSnapshotBlock(label, pr, instant, isLive = false) {
+  const sunG = pr.sun.group;
+  const moonG = pr.moon.group;
+  const rahuG = pr.rahu.group;
+  const ketuG = pr.ketu.group;
+  const jupG = pr.jupiter.group;
+
+  const m2Card = `
+    <article class="entry tone-${pr.method2.tone}">
+      <div class="entry-heading">
+        <span class="badge goza">ဒုတိယနည်း · တနင်္ဂနွေ(နဂို) + တနင်္လာ(ယာယီ)</span>
+        <h4>${esc(sunG.shortName)} (နေ · ${esc(pr.sun.nak28.name)}) + ${esc(moonG.shortName)} (စန်း · ${esc(pr.moon.nak28.name)})</h4>
+        ${tonePillHtml(pr.method2.tone, 'သာမန်')}
+      </div>
+      <div class="effect-box">${esc(pr.method2.text)}</div>
+    </article>
+  `;
+
+  const rahuCard = `
+    <article class="entry tone-caution">
+      <div class="entry-heading">
+        <span class="badge">ပထမနည်း · ရာဟု</span>
+        <h4>${esc(rahuG.name)} · ${esc(pr.rahu.nak28.name)} (${toMM(pr.rahu.nak28.num)})</h4>
+        <span class="pill neutral">ကာရက: ${esc(rahuG.karaka)}</span>
+      </div>
+      <div class="effect-box">${esc(rahuG.rahuEffect)}</div>
+      ${pr.jupiterChecksRahu
+        ? `<div class="yatra-opportunity">✦ ကြာသပတေး (${esc(pr.jupiter.nak28.name)}) သည် ရာဟုစီးရာ ${esc(rahuG.name)} အုပ်စုထဲတွင် ရှိနေသဖြင့် ရာဟုသည် စိတ်ထင်တိုင်း မသောင်းကျန်းရဲပါ။</div>`
+        : `<p class="hint">ကြာသပတေး: ${esc(pr.jupiter.nak28.name)} (${esc(jupG.shortName)})</p>`}
+    </article>
+  `;
+
+  const ketuCard = `
+    <article class="entry tone-${pr.ketu.nak28.group === 'moksha' ? 'good' : 'neutral'}">
+      <div class="entry-heading">
+        <span class="badge">ပထမနည်း · ကိတ်</span>
+        <h4>${esc(ketuG.name)} · ${esc(pr.ketu.nak28.name)} (${toMM(pr.ketu.nak28.num)})</h4>
+        <span class="pill neutral">ကာရက: ${esc(ketuG.karaka)}</span>
+      </div>
+      <div class="effect-box">${esc(ketuG.ketuEffect)}</div>
+    </article>
+  `;
+
+  const groupsHtml = PATHI_GROUP_ORDER.map(gId => {
+    const g = PATHI_GROUPS[gId];
+    const stars = NAKSHATRAS_28.filter(n => n.group === gId);
+    const occupants = pr.planets28.filter(p => p.nak28.group === gId);
+    return `
+      <article class="entry">
+        <div class="entry-heading">
+          <span class="badge">${esc(g.name)}</span>
+          <span class="pill neutral">ကာရက · ${esc(g.karaka)}</span>
+        </div>
+        <div class="ritual-stars-row">
+          ${stars.map(s => {
+            const here = pr.planets28.filter(p => p.nak28.num === s.num);
+            const cls = here.length ? 'is-moon' : '';
+            const suffix = here.length ? ` (${here.map(h => h.symbol).join('')})` : '';
+            return `<span class="ritual-star-chip ${cls}">${toMM(s.num)}။ ${esc(s.name)}${esc(suffix)}</span>`;
+          }).join('')}
+        </div>
+        ${occupants.length ? `<p class="hint">စီးနေသောဂြိုဟ်: ${occupants.map(o => `${o.symbol}${o.name} (${o.nak28.name})`).join(' · ')}</p>` : ''}
+      </article>
+    `;
+  }).join('');
+
+  return `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၈</span> ${esc(label)} · ${esc(formatMyanmarDateTime(instant))}${isLive ? ' (လက်ရှိ)' : ''}</h3>
+      </header>
+      <div class="system-block-body">
+        ${m2Card}
+        <div class="anga-grid">
+          ${rahuCard}
+          ${ketuCard}
+        </div>
+        <div class="anga-grid">
+          ${groupsHtml}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function runPathiRahuTransit() {
+  const errEl = document.getElementById('pr-tr-error');
+  errEl.textContent = '';
+  let instant = new Date();
+  let isLive = true;
+  if (state.prTrMode === 'custom') {
+    try {
+      const d = parseDateParts(
+        document.getElementById('pr-tr-day'),
+        document.getElementById('pr-tr-month'),
+        document.getElementById('pr-tr-year')
+      );
+      const t = parse12Hour(
+        normalizeDigits(document.getElementById('pr-tr-hour').value),
+        normalizeDigits(document.getElementById('pr-tr-minute').value),
+        normalizeDigits(document.getElementById('pr-tr-second').value),
+        document.getElementById('pr-tr-period').value
+      );
+      instant = mstToDate(d.year, d.month, d.day, t.hour24, t.minute, t.second);
+      state.prTrCustomInstant = instant;
+      isLive = false;
+    } catch (e) {
+      errEl.textContent = e.message;
+      return;
+    }
+  }
+  const snap = computeSnapshot(instant);
+  const pr = computePathiRahu(snap);
+  document.getElementById('pr-transit-output').innerHTML =
+    renderPathiSnapshotBlock('ကောဇာ ပထိ ရာဟုစက်', pr, instant, isLive);
+}
+
+function runPathiRahuNatal(birthInstant, transitInstant, personName, isLiveTransit) {
+  const nPr = computePathiRahu(computeSnapshot(birthInstant));
+  const tPr = computePathiRahu(computeSnapshot(transitInstant));
+  const titlePrefix = personName ? `${personName} — ` : '';
+  document.getElementById('pr-natal-output').innerHTML =
+    renderPathiSnapshotBlock(`${titlePrefix}ကောဇာ ပထိ ရာဟုစက်`, tPr, transitInstant, isLiveTransit) +
+    renderPathiSnapshotBlock(`${titlePrefix}မူလ ပထိ ရာဟုစက်`, nPr, birthInstant, false);
+}
+
+function renderPathiRahuRef() {
+  const groupCards = PATHI_GROUP_ORDER.map(gId => {
+    const g = PATHI_GROUPS[gId];
+    const stars = NAKSHATRAS_28.filter(n => n.group === gId);
+    return `
+      <article class="entry">
+        <div class="entry-heading">
+          <span class="badge">${esc(g.name)}</span>
+          <span class="pill neutral">ကာရက · ${esc(g.karaka)}</span>
+        </div>
+        <div class="ritual-stars-row">
+          ${stars.map(s => `<span class="ritual-star-chip">${toMM(s.num)}။ ${esc(s.name)}</span>`).join('')}
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  const m2Rows = [];
+  for (const sKey of PATHI_GROUP_ORDER) {
+    for (const mKey of PATHI_GROUP_ORDER) {
+      const entry = PATHI_METHOD2[`${sKey}:${mKey}`];
+      m2Rows.push(`
+        <tr>
+          <td class="nowrap"><strong>${esc(PATHI_GROUPS[sKey].shortName)}</strong></td>
+          <td class="nowrap"><strong>${esc(PATHI_GROUPS[mKey].shortName)}</strong></td>
+          <td>${esc(entry.text)}</td>
+          <td class="nowrap">${tonePillHtml(entry.tone, 'သာမန်')}</td>
+        </tr>
+      `);
+    }
+  }
+
+  document.getElementById('pr-ref-output').innerHTML = `
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၂၈</span> ဓမ္မ · အတ္ထ · ကာမ · မောက္ခ နက္ခတ် (၂၈) လုံး</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="anga-grid">${groupCards}</div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">၁၆</span> ဒုတိယနည်း — တနင်္ဂနွေ(နဂို) နှင့် တနင်္လာ(ယာယီ) ဇယား</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>တနင်္ဂနွေ (နဂို)</th><th>တနင်္လာ (ယာယီ)</th><th>အဟော</th><th>အခြေအနေ</th></tr></thead>
+            <tbody>${m2Rows.join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="system-block">
+      <header class="system-block-header">
+        <h3><span class="system-num">လမ်းညွှန်</span> ကျမ်းပါ ရှင်းလင်းချက်များ</h3>
+      </header>
+      <div class="system-block-body">
+        <div class="notes-list">
+          ${PATHI_NOTES.map(n => `<article class="note-card"><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p></article>`).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function switchView(viewName) {
   if (!ALL_VIEWS.includes(viewName)) viewName = 'home';
   state.view = viewName;
@@ -1424,6 +1641,7 @@ function switchView(viewName) {
   if (viewName === 'moonplanets') renderMoonPlanetsRef();
   if (viewName === 'marsnak') runMarsNakTransit();
   if (viewName === 'saturnnak') runSaturnNakQuick();
+  if (viewName === 'pathirahu') runPathiRahuTransit();
 }
 
 // --- Init ---
@@ -1751,6 +1969,74 @@ function init() {
   });
   document.getElementById('sn-save-btn').addEventListener('click', () => {
     saveChartFromInputs('sn-name', 'sn-b-day', 'sn-b-month', 'sn-b-year', 'sn-b-hour', 'sn-b-minute', 'sn-b-second', 'sn-b-period', 'sn-natal-error');
+  });
+
+  // Pathi Rahu Chakra controls
+  document.querySelectorAll('[data-pr-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.prTab;
+      document.querySelectorAll('[data-pr-tab]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.prTab === tab));
+      });
+      document.getElementById('pr-panel-transit').hidden = tab !== 'transit';
+      document.getElementById('pr-panel-natal').hidden = tab !== 'natal';
+      document.getElementById('pr-panel-ref').hidden = tab !== 'ref';
+      if (tab === 'transit') runPathiRahuTransit();
+      if (tab === 'ref') renderPathiRahuRef();
+    });
+  });
+
+  const prTrMode = document.getElementById('pr-tr-mode');
+  const prTrCustom = document.getElementById('pr-tr-custom');
+  prTrMode.addEventListener('change', () => {
+    state.prTrMode = prTrMode.value;
+    prTrCustom.hidden = state.prTrMode !== 'custom';
+    if (state.prTrMode === 'custom') {
+      fillInputsWithInstant(state.prTrCustomInstant || new Date(), {
+        day: 'pr-tr-day', month: 'pr-tr-month', year: 'pr-tr-year',
+        hour: 'pr-tr-hour', minute: 'pr-tr-minute', second: 'pr-tr-second', period: 'pr-tr-period',
+      });
+    }
+    runPathiRahuTransit();
+  });
+  document.getElementById('pr-transit-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runPathiRahuTransit();
+  });
+  document.getElementById('pr-natal-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('pr-natal-error');
+    errEl.textContent = '';
+    try {
+      const bDate = parseDateParts(
+        document.getElementById('pr-b-day'),
+        document.getElementById('pr-b-month'),
+        document.getElementById('pr-b-year')
+      );
+      const bTime = parse12Hour(
+        normalizeDigits(document.getElementById('pr-b-hour').value),
+        normalizeDigits(document.getElementById('pr-b-minute').value),
+        normalizeDigits(document.getElementById('pr-b-second').value),
+        document.getElementById('pr-b-period').value
+      );
+      const birthInstant = mstToDate(bDate.year, bDate.month, bDate.day, bTime.hour24, bTime.minute, bTime.second);
+      const { instant: transitInstant, isLive } = parseOptionalInstant(
+        document.getElementById('pr-t-day'),
+        document.getElementById('pr-t-month'),
+        document.getElementById('pr-t-year'),
+        document.getElementById('pr-t-hour'),
+        document.getElementById('pr-t-minute'),
+        document.getElementById('pr-t-second'),
+        document.getElementById('pr-t-period')
+      );
+      const name = document.getElementById('pr-name').value.trim();
+      runPathiRahuNatal(birthInstant, transitInstant, name, isLive);
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+  document.getElementById('pr-save-btn').addEventListener('click', () => {
+    saveChartFromInputs('pr-name', 'pr-b-day', 'pr-b-month', 'pr-b-year', 'pr-b-hour', 'pr-b-minute', 'pr-b-second', 'pr-b-period', 'pr-natal-error');
   });
 
   // Initial route
