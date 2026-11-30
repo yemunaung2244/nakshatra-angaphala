@@ -1026,3 +1026,55 @@ body {
 .home-menu {
   margin-block: 24px;
 }
+
+/* Paduma Chakra 3x3 Compass Grid */
+.paduma-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.paduma-cell {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 8px;
+  background: #fff;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  text-align: center;
+}
+.paduma-cell.is-center {
+  background: #eef8ff;
+  border-color: #86bedc;
+}
+.paduma-cell.is-transit {
+  border: 2px solid var(--goza-accent);
+  background: var(--goza-bg);
+}
+.paduma-cell.is-natal {
+  border: 2px solid var(--sky-accent);
+  background: #e4f4ff;
+}
+.paduma-cell.is-natal.is-transit {
+  background: linear-gradient(135deg, #e4f4ff 50%, #fbf2fa 50%);
+}
+.paduma-cell.is-opposite {
+  border: 2px solid #257a4f;
+  background: #effaf3;
+}
+.paduma-dir {
+  font-size: .82rem;
+  font-weight: 800;
+  color: var(--sky-accent);
+}
+.paduma-stars {
+  font-size: .8rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+@media (max-width: 670px) {
+  .paduma-grid { gap: 5px; }
+  .paduma-cell { padding: 7px 4px; }
+  .paduma-dir { font-size: .74rem; }
+  .paduma-stars { font-size: .72rem; }
+}
